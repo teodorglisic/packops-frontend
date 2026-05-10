@@ -10,7 +10,7 @@ import { MixingRulesPage } from './MixingRulesPage';
 
 type TabType = 'home' | 'account' | 'settings' | 'statistics' | 'usermanagement' | 'products' | 'mixingrules';
 
-export function WeighingMachine() {
+export function WeighingMachine( {token}: {token: string}) {
   const [isRunning, setIsRunning] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [speed, setSpeed] = useState(0);
@@ -50,6 +50,8 @@ export function WeighingMachine() {
     localStorage.setItem('selectedProductId', product.id);
     localStorage.setItem('selectedProductName', product.name);
   };
+
+  console.log(token)
 
   const toggleMachine = () => {
     setIsRunning(!isRunning);
@@ -103,9 +105,7 @@ export function WeighingMachine() {
       {/* Content basierend auf aktiven Tab */}
       {activeTab === 'account' ? (
         <AccountPage
-          isLoggedIn={isLoggedIn}
-          onLogin={() => setIsLoggedIn(true)}
-          onLogout={() => setIsLoggedIn(false)}
+          token={token}
         />
       ) : activeTab === 'usermanagement' ? (
         <UserManagementPage />
