@@ -1,238 +1,289 @@
-import { TrendingUp, Target, Scale, Clock, CheckCircle, XCircle } from 'lucide-react';
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useEffect, useState } from "react";
+import {
+    BarChart3,
+    Package,
+    Scale,
+    AlertTriangle,
+    CheckCircle,
+    Activity,
+    RefreshCw,
+} from "lucide-react";
+import { api } from "../../api";
+
+interface StatisticsDto {
+    totalProcesses?: number;
+    totalPackages?: number;
+    averageWeight?: number;
+    averageDeviation?: number;
+    totalDeadlocks?: number;
+    successfulPackages?: number;
+    rejectedPackages?: number;
+    runningProcesses?: number;
+    finishedProcesses?: number;
+}
+
+interface StatCardProps {
+    title: string;
+    value: string;
+    subtitle: string;
+    icon: React.ElementType;
+}
+
+const fallbackStats: Required<StatisticsDto> = {
+    totalProcesses: 0,
+    totalPackages: 0,
+    averageWeight: 0,
+    averageDeviation: 0,
+    totalDeadlocks: 0,
+    successfulPackages: 0,
+    rejectedPackages: 0,
+    runningProcesses: 0,
+    finishedProcesses: 0,
+};
+
+function normalizeStats(data: StatisticsDto): Required<StatisticsDto> {
+    return {
+        totalProcesses: Number(data.totalProcesses ?? 0),
+        totalPackages: Number(data.totalPackages ?? 0),
+        averageWeight: Number(data.averageWeight ?? 0),
+        averageDeviation: Number(data.averageDeviation ?? 0),
+        totalDeadlocks: Number(data.totalDeadlocks ?? 0),
+        successfulPackages: Number(data.successfulPackages ?? 0),
+        rejectedPackages: Number(data.rejectedPackages ?? 0),
+        runningProcesses: Number(data.runningProcesses ?? 0),
+        finishedProcesses: Number(data.finishedProcesses ?? 0),
+    };
+}
+
+function StatCard({ title, value, subtitle, icon: Icon }: StatCardProps) {
+    return (
+        <div className="bg-white rounded-2xl shadow-lg p-6 border border-indigo-100">
+            <div className="flex items-center justify-between mb-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center">
+                    <Icon className="w-6 h-6 text-white" />
+                </div>
+            </div>
+
+            <div className="text-sm text-slate-500 mb-1">{title}</div>
+            <div className="text-3xl font-bold text-slate-900 font-mono mb-1">
+                {value}
+            </div>
+            <div className="text-xs text-slate-400">{subtitle}</div>
+        </div>
+    );
+}
 
 export function StatisticsPage() {
-  // Mock Daten für Charts
-  const hourlyData = [
-    { time: '08:00', portionen: 450, genauigkeit: 96 },
-    { time: '09:00', portionen: 520, genauigkeit: 94 },
-    { time: '10:00', portionen: 480, genauigkeit: 97 },
-    { time: '11:00', portionen: 510, genauigkeit: 95 },
-    { time: '12:00', portionen: 380, genauigkeit: 93 },
-    { time: '13:00', portionen: 490, genauigkeit: 96 },
-    { time: '14:00', portionen: 530, genauigkeit: 98 },
-    { time: '15:00', portionen: 500, genauigkeit: 95 },
-  ];
+    const [stats, setStats] = useState<Required<StatisticsDto>>(fallbackStats);
+    const [isLoading, setIsLoading] = useState(false);
+    const [errorMessage, setErrorMessage] = useState("");
 
-  const gewichtsverteilung = [
-    { bereich: '70-75g', anzahl: 120 },
-    { bereich: '75-80g', anzahl: 2450 },
-    { bereich: '80-85g', anzahl: 2380 },
-    { bereich: '85-90g', anzahl: 150 },
-  ];
+    const loadStatistics = async () => {
+        setIsLoading(true);
+        setErrorMessage("");
 
-  return (
-    <div className="min-h-[calc(100vh-4rem)] p-4 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex items-center">
-      <div className="max-w-7xl mx-auto w-full">
-        {/* Header */}
-        <div className="mb-3">
-          <h1 className="text-xl font-bold text-slate-900">Statistiken</h1>
-          <p className="text-xs text-slate-500">Übersicht der Produktionsleistung</p>
-        </div>
+        try {
+            const response = await api.get<StatisticsDto>("/api/statistics");
+            setStats(normalizeStats(response.data ?? {}));
+        } catch (error) {
+            console.error("Statistics could not be loaded:", error);
+            setStats(fallbackStats);
+            setErrorMessage(
+                "Statistiken konnten nicht vom Backend geladen werden. Es werden Standardwerte angezeigt."
+            );
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
-          {/* Heute produziert */}
-          <div className="bg-white rounded-xl shadow-lg p-3 border border-indigo-100">
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="w-6 h-6 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
-                <Target className="w-3 h-3 text-white" />
-              </div>
-              <h3 className="text-[10px] font-semibold text-slate-600">Heute produziert</h3>
-            </div>
-            <div className="text-xl font-bold text-slate-900">3,860</div>
-            <div className="text-[10px] text-emerald-600 flex items-center gap-0.5 mt-0.5">
-              <TrendingUp className="w-2.5 h-2.5" />
-              <span>+12% vs gestern</span>
-            </div>
-          </div>
+    useEffect(() => {
+        void loadStatistics();
+    }, []);
 
-          {/* Durchschnittsgewicht */}
-          <div className="bg-white rounded-xl shadow-lg p-3 border border-indigo-100">
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="w-6 h-6 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
-                <Scale className="w-3 h-3 text-white" />
-              </div>
-              <h3 className="text-[10px] font-semibold text-slate-600">Ø Gewicht</h3>
-            </div>
-            <div className="text-xl font-bold text-slate-900 font-mono">79.8g</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Ziel: 80g</div>
-          </div>
+    const successRate =
+        stats.totalPackages > 0
+            ? Math.round((stats.successfulPackages / stats.totalPackages) * 100)
+            : 0;
 
-          {/* Genauigkeit */}
-          <div className="bg-white rounded-xl shadow-lg p-3 border border-indigo-100">
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="w-6 h-6 bg-gradient-to-br from-emerald-500 to-green-600 rounded-lg flex items-center justify-center">
-                <CheckCircle className="w-3 h-3 text-white" />
-              </div>
-              <h3 className="text-[10px] font-semibold text-slate-600">Genauigkeit</h3>
-            </div>
-            <div className="text-xl font-bold text-emerald-600">96.2%</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Im Toleranzbereich</div>
-          </div>
+    const rejectRate =
+        stats.totalPackages > 0
+            ? Math.round((stats.rejectedPackages / stats.totalPackages) * 100)
+            : 0;
 
-          {/* Durchsatz */}
-          <div className="bg-white rounded-xl shadow-lg p-3 border border-indigo-100">
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="w-6 h-6 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
-                <Clock className="w-3 h-3 text-white" />
-              </div>
-              <h3 className="text-[10px] font-semibold text-slate-600">Durchsatz</h3>
-            </div>
-            <div className="text-xl font-bold text-slate-900">64/min</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Portionen pro Minute</div>
-          </div>
-        </div>
+    return (
+        <div className="min-h-[calc(100vh-4rem)] p-8 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+            <div className="max-w-7xl mx-auto space-y-6">
+                <div className="bg-white rounded-3xl shadow-xl p-8 border border-indigo-100">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            <div className="w-14 h-14 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-2xl flex items-center justify-center">
+                                <BarChart3 className="w-8 h-8 text-white" />
+                            </div>
 
-        {/* Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {/* Produktion & Genauigkeit über Zeit */}
-          <div className="bg-white rounded-2xl shadow-lg p-3 border border-indigo-100">
-            <h3 className="text-xs font-bold text-slate-900 mb-2">Stündliche Produktion</h3>
-            <ResponsiveContainer width="100%" height={140}>
-              <LineChart data={hourlyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis 
-                  dataKey="time" 
-                  tick={{ fontSize: 9 }}
-                  stroke="#94a3b8"
-                />
-                <YAxis 
-                  tick={{ fontSize: 9 }}
-                  stroke="#94a3b8"
-                />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'white', 
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '8px',
-                    fontSize: '10px'
-                  }}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="portionen" 
-                  stroke="#6366f1" 
-                  strokeWidth={2}
-                  dot={{ fill: '#6366f1', r: 2 }}
-                  name="Portionen"
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+                            <div>
+                                <h1 className="text-3xl font-bold text-slate-900">
+                                    Statistiken
+                                </h1>
+                                <p className="text-slate-500">
+                                    Übersicht über Prozesse, Verpackungseinheiten und Abweichungen
+                                </p>
+                            </div>
+                        </div>
 
-          {/* Gewichtsverteilung */}
-          <div className="bg-white rounded-2xl shadow-lg p-3 border border-indigo-100">
-            <h3 className="text-xs font-bold text-slate-900 mb-2">Gewichtsverteilung</h3>
-            <ResponsiveContainer width="100%" height={140}>
-              <BarChart data={gewichtsverteilung}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis 
-                  dataKey="bereich" 
-                  tick={{ fontSize: 9 }}
-                  stroke="#94a3b8"
-                />
-                <YAxis 
-                  tick={{ fontSize: 9 }}
-                  stroke="#94a3b8"
-                />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'white', 
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '8px',
-                    fontSize: '10px'
-                  }}
-                />
-                <Bar 
-                  dataKey="anzahl" 
-                  fill="#6366f1"
-                  radius={[6, 6, 0, 0]}
-                  name="Anzahl"
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Fehleranalyse */}
-          <div className="bg-white rounded-2xl shadow-lg p-3 border border-indigo-100">
-            <h3 className="text-xs font-bold text-slate-900 mb-2">Fehleranalyse</h3>
-            <div className="space-y-2">
-              {/* Zu leicht */}
-              <div>
-                <div className="flex items-center justify-between mb-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <XCircle className="w-3 h-3 text-amber-500" />
-                    <span className="text-[10px] font-medium text-slate-700">Zu leicht (&lt;75g)</span>
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-900">2.8%</span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-1.5">
-                  <div className="bg-amber-500 h-1.5 rounded-full" style={{ width: '2.8%' }}></div>
-                </div>
-              </div>
-
-              {/* Im Bereich */}
-              <div>
-                <div className="flex items-center justify-between mb-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle className="w-3 h-3 text-emerald-500" />
-                    <span className="text-[10px] font-medium text-slate-700">Im Bereich (75-85g)</span>
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-900">96.2%</span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-1.5">
-                  <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: '96.2%' }}></div>
-                </div>
-              </div>
-
-              {/* Zu schwer */}
-              <div>
-                <div className="flex items-center justify-between mb-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <XCircle className="w-3 h-3 text-red-500" />
-                    <span className="text-[10px] font-medium text-slate-700">Zu schwer (&gt;85g)</span>
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-900">1.0%</span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-1.5">
-                  <div className="bg-red-500 h-1.5 rounded-full" style={{ width: '1%' }}></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Wochenübersicht */}
-          <div className="bg-white rounded-2xl shadow-lg p-3 border border-indigo-100">
-            <h3 className="text-xs font-bold text-slate-900 mb-2">Wochenübersicht</h3>
-            <div className="space-y-1.5">
-              {[
-                { tag: 'Montag', portionen: 28500, prozent: 95 },
-                { tag: 'Dienstag', portionen: 29200, prozent: 97 },
-                { tag: 'Mittwoch', portionen: 27800, prozent: 93 },
-                { tag: 'Donnerstag', portionen: 30100, prozent: 100 },
-                { tag: 'Freitag', portionen: 26400, prozent: 88 },
-              ].map((item) => (
-                <div key={item.tag} className="flex items-center justify-between p-1.5 bg-slate-50 rounded-lg">
-                  <div>
-                    <div className="text-[10px] font-semibold text-slate-900">{item.tag}</div>
-                    <div className="text-[9px] text-slate-500">{item.portionen.toLocaleString()} Portionen</div>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-16 bg-slate-200 rounded-full h-1">
-                      <div 
-                        className="bg-gradient-to-r from-indigo-500 to-blue-600 h-1 rounded-full" 
-                        style={{ width: `${item.prozent}%` }}
-                      ></div>
+                        <button
+                            onClick={() => void loadStatistics()}
+                            disabled={isLoading}
+                            className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all disabled:opacity-60"
+                        >
+                            <RefreshCw
+                                className={`w-5 h-5 ${isLoading ? "animate-spin" : ""}`}
+                            />
+                            Aktualisieren
+                        </button>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-700 w-7 text-right">{item.prozent}%</span>
-                  </div>
+
+                    {errorMessage && (
+                        <div className="mt-6 flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 rounded-xl px-4 py-3 text-sm">
+                            <AlertTriangle className="w-5 h-5" />
+                            {errorMessage}
+                        </div>
+                    )}
                 </div>
-              ))}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                    <StatCard
+                        title="Prozesse"
+                        value={String(stats.totalProcesses)}
+                        subtitle={`${stats.runningProcesses} laufend, ${stats.finishedProcesses} beendet`}
+                        icon={Activity}
+                    />
+
+                    <StatCard
+                        title="Verpackungseinheiten"
+                        value={String(stats.totalPackages)}
+                        subtitle="Total abgepackte Einheiten"
+                        icon={Package}
+                    />
+
+                    <StatCard
+                        title="Durchschnittsgewicht"
+                        value={`${stats.averageWeight.toFixed(1)}g`}
+                        subtitle="Durchschnitt über alle Einheiten"
+                        icon={Scale}
+                    />
+
+                    <StatCard
+                        title="Durchschnittsabweichung"
+                        value={`${stats.averageDeviation.toFixed(1)}g`}
+                        subtitle="Abweichung vom Zielgewicht"
+                        icon={BarChart3}
+                    />
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="bg-white rounded-2xl shadow-lg p-6 border border-indigo-100">
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center">
+                                <CheckCircle className="w-6 h-6 text-emerald-600" />
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-bold text-slate-900">
+                                    Erfolgreiche Einheiten
+                                </h2>
+                                <p className="text-sm text-slate-500">
+                                    Innerhalb der Toleranz
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="text-4xl font-bold text-slate-900 font-mono mb-2">
+                            {stats.successfulPackages}
+                        </div>
+
+                        <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                            <div
+                                className="h-full bg-emerald-500 rounded-full transition-all"
+                                style={{ width: `${successRate}%` }}
+                            />
+                        </div>
+
+                        <div className="mt-2 text-sm text-slate-500">
+                            Erfolgsquote: {successRate}%
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl shadow-lg p-6 border border-indigo-100">
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center">
+                                <AlertTriangle className="w-6 h-6 text-red-600" />
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-bold text-slate-900">
+                                    Ausschuss / Rückführung
+                                </h2>
+                                <p className="text-sm text-slate-500">
+                                    Ausserhalb der Toleranz
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="text-4xl font-bold text-slate-900 font-mono mb-2">
+                            {stats.rejectedPackages}
+                        </div>
+
+                        <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                            <div
+                                className="h-full bg-red-500 rounded-full transition-all"
+                                style={{ width: `${rejectRate}%` }}
+                            />
+                        </div>
+
+                        <div className="mt-2 text-sm text-slate-500">
+                            Ausschussquote: {rejectRate}%
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl shadow-lg p-6 border border-indigo-100">
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center">
+                                <AlertTriangle className="w-6 h-6 text-amber-600" />
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-bold text-slate-900">Deadlocks</h2>
+                                <p className="text-sm text-slate-500">
+                                    Erkannte Blockiersituationen
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="text-4xl font-bold text-slate-900 font-mono mb-2">
+                            {stats.totalDeadlocks}
+                        </div>
+
+                        <p className="text-sm text-slate-500">
+                            Dieser Wert wird später durch die Simulation und Rückführlogik
+                            aktualisiert.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl shadow-lg p-6 border border-indigo-100">
+                    <h2 className="text-xl font-bold text-slate-900 mb-4">
+                        Hinweis zur Statistikansicht
+                    </h2>
+
+                    <p className="text-slate-600 leading-relaxed">
+                        Diese Ansicht liest die aggregierten Werte über{" "}
+                        <span className="font-mono bg-slate-100 px-2 py-1 rounded">
+              GET /api/statistics
+            </span>
+                        . Der Authorization Header wird automatisch über den zentralen
+                        API-Client gesetzt. Sobald Prozess- und Simulationslogik vollständig
+                        implementiert sind, werden hier echte Prozessdaten aus dem Backend
+                        angezeigt.
+                    </p>
+                </div>
             </div>
-          </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 }
