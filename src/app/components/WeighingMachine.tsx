@@ -10,7 +10,7 @@ import { MixingRulesPage } from './MixingRulesPage';
 
 type TabType = 'home' | 'account' | 'settings' | 'statistics' | 'usermanagement' | 'products' | 'mixingrules';
 
-export function WeighingMachine( {token}: {token: string}) {
+export function WeighingMachine( {loginData, userData}: {loginData: any; userData: any}) {
   const [isRunning, setIsRunning] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [speed, setSpeed] = useState(0);
@@ -51,7 +51,6 @@ export function WeighingMachine( {token}: {token: string}) {
     localStorage.setItem('selectedProductName', product.name);
   };
 
-  console.log(token)
 
   const toggleMachine = () => {
     setIsRunning(!isRunning);
@@ -73,9 +72,13 @@ export function WeighingMachine( {token}: {token: string}) {
     { id: 'settings' as TabType, icon: Settings, label: 'Einstellungen' },
     { id: 'statistics' as TabType, icon: BarChart3, label: 'Statistiken' },
     // Only show User Management for Admins
-    ...(userRole === 'Admin' ? [{ id: 'usermanagement' as TabType, icon: Users, label: 'Benutzer' }] : []),
+    ...((userData?.role)?.toUpperCase() === 'Admin'.toUpperCase() ? [{ id: 'usermanagement' as TabType, icon: Users, label: 'Benutzer' }] : []),
     { id: 'mixingrules' as TabType, icon: Shuffle, label: 'Mischregeln' },
   ];
+
+  console.log(userData)
+
+  
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -105,7 +108,8 @@ export function WeighingMachine( {token}: {token: string}) {
       {/* Content basierend auf aktiven Tab */}
       {activeTab === 'account' ? (
         <AccountPage
-          token={token}
+          loginData={loginData}
+          userData={userData}
         />
       ) : activeTab === 'usermanagement' ? (
         <UserManagementPage />

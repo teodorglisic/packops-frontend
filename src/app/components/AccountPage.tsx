@@ -1,32 +1,92 @@
 import axios from 'axios';
+import { useState } from 'react';
 import { Shield, User, Lock, Mail, Calendar, CheckCircle } from 'lucide-react';
 
+export function AccountPage({ loginData, userData }: { loginData: any; userData: any }) {
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
+  const onLogout = () => {
+    const token = localStorage.getItem('usertoken');
 
-export function AccountPage({token}: {token: string}) {
-  // Mock user data
-  const userData = {
-    username: 'Admin',
-    email: 'admin@weighing-system.com',
-    role: 'Administrator',
-    permissions: ['Maschine steuern', 'Einstellungen ändern', 'Statistiken einsehen', 'Benutzer verwalten'],
-    lastLogin: '24.02.2026, 14:32 Uhr',
-    accountCreated: '01.01.2025',
-  };
-
-  console.log("AccountPage token:", token);
-
-    const onLogout = () => {
-      axios.post("/api/auth/logout?token=" + token).then(response => {
-        if (response.status === 200) {
-          console.log("Logout successful");
-          window.location.href = "/account";
-        }
+    console.log(token)
+    axios.post("/api/auth/logout", {}, {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }).then(response => {
+      if (response.status === 204) {
+        console.log("Logout successful");
+        localStorage.removeItem('usertoken');
+        window.location.href = "/account";
+      }
     }).catch(error => {
-        console.error("Logout failed:", error);
-      });
+      console.error("Logout failed:", error);
+    });
+  }
+
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Validate inputs
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      setPasswordError('Alle Felder müssen ausgefüllt werden');
+      return;
     }
 
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Passwörter stimmen nicht überein');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setPasswordError('Neues Passwort muss mindestens 8 Zeichen lang sein');
+      return;
+    }
+
+    setIsLoading(true);
+    setPasswordError('');
+    setPasswordSuccess('');
+
+    try {
+      const token = localStorage.getItem('usertoken');
+      const response = await axios.put(
+        `/api/users/${userData.userId}`,
+        {
+          oldPassword,
+          password: newPassword
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      setPasswordSuccess('Passwort erfolgreich aktualisiert!');
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      
+      // Clear success message after 3 seconds
+      setTimeout(() => setPasswordSuccess(''), 3000);
+    } catch (error: any) {
+      if (error.response?.status === 403) {
+        setPasswordError('Aktuelles Passwort ist falsch oder Sie haben keine Berechtigung');
+      } else if (error.response?.data?.message) {
+        setPasswordError(error.response.data.message);
+      } else {
+        setPasswordError('Passwort konnte nicht aktualisiert werden');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
 
   return (
@@ -76,7 +136,7 @@ export function AccountPage({token}: {token: string}) {
               </div>
             </div>
 
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <p className="text-sm font-medium text-slate-700 mb-3">Berechtigungen:</p>
               {userData.permissions.map((permission, index) => (
                 <div key={index} className="flex items-center gap-2 text-slate-600">
@@ -84,7 +144,7 @@ export function AccountPage({token}: {token: string}) {
                   <span className="text-sm">{permission}</span>
                 </div>
               ))}
-            </div>
+            </div> */}
           </div>
 
           {/* Account Details */}
@@ -109,7 +169,7 @@ export function AccountPage({token}: {token: string}) {
 
               <div>
                 <label className="text-sm font-medium text-slate-500">Account erstellt</label>
-                <p className="text-slate-900 font-medium mt-1">{userData.accountCreated}</p>
+                <p className="text-slate-900 font-medium mt-1">{userData.createdAt}</p>
               </div>
             </div>
           </div>
@@ -123,13 +183,15 @@ export function AccountPage({token}: {token: string}) {
               <h2 className="text-xl font-bold text-slate-900">Passwort ändern</h2>
             </div>
 
-            <form className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <form className="grid grid-cols-1 md:grid-cols-3 gap-4" onSubmit={handlePasswordChange}>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
                   Aktuelles Passwort
                 </label>
                 <input
                   type="password"
+                  value={oldPassword}
+                  onChange={(e) => setOldPassword(e.target.value)}
                   className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                   placeholder="••••••••"
                 />
@@ -141,6 +203,8 @@ export function AccountPage({token}: {token: string}) {
                 </label>
                 <input
                   type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
                   className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                   placeholder="••••••••"
                 />
@@ -152,17 +216,33 @@ export function AccountPage({token}: {token: string}) {
                 </label>
                 <input
                   type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                   placeholder="••••••••"
                 />
               </div>
 
+              {passwordError && (
+                <div className="md:col-span-3 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+                  {passwordError}
+                </div>
+              )}
+
+              {passwordSuccess && (
+                <div className="md:col-span-3 px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-sm flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4" />
+                  {passwordSuccess}
+                </div>
+              )}
+
               <div className="md:col-span-3">
                 <button
-                  type="button"
-                  className="px-6 py-2 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
+                  type="submit"
+                  disabled={isLoading}
+                  className="px-6 py-2 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Passwort aktualisieren
+                  {isLoading ? 'Wird aktualisiert...' : 'Passwort aktualisieren'}
                 </button>
               </div>
             </form>

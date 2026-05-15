@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { Eye, EyeOff, User, Lock } from 'lucide-react';
+import { Eye, EyeOff, User, Lock, AlertCircle } from 'lucide-react';
 import axios from 'axios';
 
 
 
-export function LoginPage({ isLoggedIn, setToken }: { isLoggedIn: (loggedIn: boolean) => void, setToken: (token: string) => void }) {
+export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn: boolean) => void, setLoginData: (loginData: any) => void }) {
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    setError(''); // Clear previous errors
    
     if (username && password) {
       axios.post("/api/auth/login", {
@@ -18,15 +20,29 @@ export function LoginPage({ isLoggedIn, setToken }: { isLoggedIn: (loggedIn: boo
       "password": password
     }).then(response => {
       if (response.status === 200) {
-        console.log(response.data.usertoken)
+        console.log(response.data)
         isLoggedIn(true);
-        setToken(response.data.usertoken);
+        localStorage.setItem('usertoken', response.data.usertoken);
+        setLoginData(() => response.data);
       }
     }).catch(error => {
       console.error("Login failed:", error);
       isLoggedIn(false);
+      
+      // Set error message based on response status
+      if (error.response?.status === 401) {
+        setError('Benutzername oder Passwort ist falsch');
+      } else if (error.response?.status === 404) {
+        setError('Benutzer nicht gefunden');
+      } else {
+        setError('Anmeldung fehlgeschlagen. Bitte versuchen Sie es später erneut.');
+      }
     });
     }
+  };
+
+  const clearError = () => {
+    setError('');
   };
 
   return (
@@ -42,6 +58,23 @@ export function LoginPage({ isLoggedIn, setToken }: { isLoggedIn: (loggedIn: boo
             <p className="text-slate-500">Melden Sie sich mit Ihren Zugangsdaten an</p>
           </div>
 
+          {/* Error Alert */}
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-red-800 font-medium text-sm">{error}</p>
+              </div>
+              <button
+                type="button"
+                onClick={clearError}
+                className="text-red-400 hover:text-red-600 transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           {/* Login Form */}
           <form onSubmit={handleLogin} className="space-y-5">
             {/* Username Input */}
@@ -55,7 +88,10 @@ export function LoginPage({ isLoggedIn, setToken }: { isLoggedIn: (loggedIn: boo
                   id="username"
                   type="text"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    clearError();
+                  }}
                   className="w-full pl-11 pr-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                   placeholder="admin"
                   required
@@ -74,7 +110,10 @@ export function LoginPage({ isLoggedIn, setToken }: { isLoggedIn: (loggedIn: boo
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearError();
+                  }}
                   className="w-full pl-11 pr-12 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                   placeholder="••••••••"
                   required

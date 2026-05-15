@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, BrowserRouter } from "react-router"
 import { LoginPage } from './components/LoginPage';
 import { WeighingMachine } from './components/WeighingMachine';
@@ -6,7 +6,35 @@ import axios from 'axios';
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [token, setToken] = useState("");
+  const [loginData, setLoginData] = useState<{
+    id?: number;
+    token?: string;
+    userid?: number;
+    usertoken?: string;
+  }>({});
+  const [userData, setUserData] = useState<any>(null);
+
+  // Fetch user data when logged in
+  useEffect(() => {
+    if (isLoggedIn && loginData.userid && loginData.usertoken) {
+      axios.get(`/api/users/${loginData.userid}`,
+        {
+          headers: {
+            Authorization: `Bearer ${loginData.usertoken}`
+          }
+        }
+      )
+        .then(response => {
+          if (response.status === 200) {
+            setUserData(response.data);
+            console.log("User data fetched successfully:", response.data);
+          }
+        })
+        .catch(error => {
+          console.error("Failed to fetch user data:", error);
+        });
+    }
+  }, [isLoggedIn, loginData.userid, loginData.usertoken]);
 
 
 
@@ -17,9 +45,9 @@ export default function App() {
           path="/account" 
           element={
             isLoggedIn ? (
-              <WeighingMachine token={token} />
+              <Navigate to="/weighing" replace />
             ) : (
-              <LoginPage isLoggedIn={setIsLoggedIn} setToken={setToken} />
+              <LoginPage isLoggedIn={setIsLoggedIn} setLoginData={setLoginData} />
             )
           } 
         />
@@ -28,7 +56,7 @@ export default function App() {
           element={
             isLoggedIn ? (
               <div className="size-full">
-                <WeighingMachine token={token} />
+                <WeighingMachine loginData={loginData} userData={userData} />
               </div>
             ) : (
               <Navigate to="/account" replace />
