@@ -19,6 +19,7 @@ interface ProductCatalogPageProps {
   onProductSelect: (product: Product) => void;
   products: Product[];
   setProducts: (products: Product[]) => void;
+  role: string;
 }
 
 const colorOptions = [
@@ -36,7 +37,7 @@ const colorOptions = [
   { label: 'Lila', value: 'from-purple-500 to-pink-600' },
 ];
 
-export function ProductCatalogPage({ selectedProductId, onProductSelect, products: initialProducts, setProducts: setParentProducts }: ProductCatalogPageProps) {
+export function ProductCatalogPage({ selectedProductId, onProductSelect, products: initialProducts, setProducts: setParentProducts, role }: ProductCatalogPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Alle');
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -179,13 +180,15 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 <p className="text-sm text-slate-500">Wählen Sie ein Produkt zum Wiegen aus</p>
               </div>
             </div>
-            <button
-              onClick={() => openModal()}
-              className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
-            >
-              <Plus className="w-5 h-5" />
-              Neues Produkt
-            </button>
+            
+            {role.toUpperCase() === 'ADMIN' && (
+              <button
+                onClick={() => openModal()}
+                className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Plus className="w-5 h-5" />
+                Neues Produkt
+            </button>)}
           </div>
         </div>
 
@@ -305,13 +308,13 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                     >
                       {isSelected ? '✓ Aktives Produkt' : 'Auswählen'}
                     </button>
-                    <button
+                    {role.toUpperCase() === "ADMIN" && (<button
                       onClick={() => openModal(product)}
                       className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                       title="Bearbeiten"
                     >
                       <Edit2 className="w-4 h-4" />
-                    </button>
+                    </button>)}
                     {deleteConfirmId === product.id ? (
                       <div className="flex items-center gap-1">
                         <button
@@ -327,7 +330,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                           ✕
                         </button>
                       </div>
-                    ) : (
+                    ) : ( role.toUpperCase() === "ADMIN" &&
                       <button
                         onClick={() => setDeleteConfirmId(product.id)}
                         className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"

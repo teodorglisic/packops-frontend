@@ -130,6 +130,7 @@ export function WeighingMachine( {loginData, userData, users, products, setProdu
           onProductSelect={handleProductSelect}
           products={products}
           setProducts={setProducts}
+          role = {userData?.role}
         />
       ) : activeTab === 'home' ? (
         <main className="flex-1 p-8 relative">
