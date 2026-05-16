@@ -11,7 +11,7 @@ export function AccountPage({ loginData, userData }: { loginData: any; userData:
   const [isLoading, setIsLoading] = useState(false);
 
   const onLogout = () => {
-    const token = localStorage.getItem('usertoken');
+    const token = sessionStorage.getItem('usertoken');
 
     console.log(token)
     axios.post("/api/auth/logout", {}, {
@@ -21,7 +21,7 @@ export function AccountPage({ loginData, userData }: { loginData: any; userData:
     }).then(response => {
       if (response.status === 204) {
         console.log("Logout successful");
-        localStorage.removeItem('usertoken');
+        sessionStorage.removeItem('usertoken');
         window.location.href = "/account";
       }
     }).catch(error => {
@@ -54,7 +54,7 @@ export function AccountPage({ loginData, userData }: { loginData: any; userData:
     setPasswordSuccess('');
 
     try {
-      const token = localStorage.getItem('usertoken');
+      const token = sessionStorage.getItem('usertoken');
       const response = await axios.put(
         `/api/users/${userData.userId}`,
         {

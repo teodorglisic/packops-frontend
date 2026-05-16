@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Eye, EyeOff, User, Lock, AlertCircle } from 'lucide-react';
-import axios from 'axios';
+import { useState, useEffect } from 'react';
+import { Eye, EyeOff, User, Lock, AlertCircle, Wifi } from 'lucide-react';
+import axios, { Axios } from 'axios';
+import api from '../api';
 
 
 
@@ -9,6 +10,29 @@ export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn:
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [serverAvailable, setServerAvailable] = useState(true);
+
+  // Check server availability on component mount
+  useEffect(() => {
+    const checkServerAvailability = async () => {
+      try {
+        const response = await axios.get('/api/ping', { timeout: 5000 });
+        if (response.data?.ping === true) {
+          setServerAvailable(true);
+        } else {
+          setServerAvailable(false);
+        }
+      } catch (error) {
+        console.error('Server ping failed:', error);
+        setServerAvailable(false);
+      }
+    };
+
+    checkServerAvailability();
+    // Optionally, check periodically
+    const interval = setInterval(checkServerAvailability, 30000); // Check every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,7 +46,7 @@ export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn:
       if (response.status === 200) {
         console.log(response.data)
         isLoggedIn(true);
-        localStorage.setItem('usertoken', response.data.usertoken);
+        sessionStorage.setItem('usertoken', response.data.usertoken);
         setLoginData(() => response.data);
       }
     }).catch(error => {
@@ -57,6 +81,17 @@ export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn:
             <h1 className="text-2xl font-bold text-slate-900 mb-2">Anmelden</h1>
             <p className="text-slate-500">Melden Sie sich mit Ihren Zugangsdaten an</p>
           </div>
+
+          {/* Server Unavailable Warning */}
+          {!serverAvailable && (
+            <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3">
+              <Wifi className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-amber-800 font-medium text-sm">Der Server ist nicht verfügbar</p>
+                <p className="text-amber-700 text-xs mt-1">Bitte überprüfen Sie Ihre Internetverbindung oder versuchen Sie es später erneut.</p>
+              </div>
+            </div>
+          )}
 
           {/* Error Alert */}
           {error && (

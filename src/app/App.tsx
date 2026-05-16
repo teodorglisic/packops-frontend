@@ -16,6 +16,7 @@ export default function App() {
 
   // Fetch user data when logged in
   useEffect(() => {
+     // Clear token on app load
     if (isLoggedIn && loginData.userid && loginData.usertoken) {
       axios.get(`/api/users/${loginData.userid}`,
         {
@@ -34,7 +35,10 @@ export default function App() {
           console.error("Failed to fetch user data:", error);
         });
     }
+
   }, [isLoggedIn, loginData.userid, loginData.usertoken]);
+
+  
 
 
 

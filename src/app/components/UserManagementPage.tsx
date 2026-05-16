@@ -1,63 +1,61 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Users, Plus, Edit2, Trash2, X, Shield, Eye, Settings as SettingsIcon, Search } from 'lucide-react';
+import api from '../api';
+import { set } from 'react-hook-form';
 
 type UserRole = 'Admin' | 'Operator' | 'Viewer';
 
 interface User {
-  id: string;
-  name: string;
+  userId?: number;
+  username: string;
   email: string;
-  role: UserRole;
+  role: string;
   createdAt: string;
   lastLogin?: string;
 }
 
 export function UserManagementPage() {
-  const [users, setUsers] = useState<User[]>([
-    {
-      id: '1',
-      name: 'Max Müller',
-      email: 'max.mueller@example.com',
-      role: 'Admin',
-      createdAt: '2024-01-15',
-      lastLogin: '2026-03-03',
-    },
-    {
-      id: '2',
-      name: 'Anna Schmidt',
-      email: 'anna.schmidt@example.com',
-      role: 'Operator',
-      createdAt: '2024-02-20',
-      lastLogin: '2026-03-02',
-    },
-    {
-      id: '3',
-      name: 'Thomas Weber',
-      email: 'thomas.weber@example.com',
-      role: 'Viewer',
-      createdAt: '2024-03-01',
-      lastLogin: '2026-02-28',
-    },
-  ]);
-
+  const [users, setUsers] = useState<User[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
 
   // Form State
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
-    role: 'Operator' as UserRole,
+    role: 'Operator' as string,
   });
+
+  useEffect(() => {
+
+    const checkUsers = async () => {
+    api.get('/api/users')
+      .then(response => {
+        if (response.status === 200) {
+          setUsers(response.data); 
+        }
+      }).catch(error => {
+        console.error("Failed to fetch users:", error);
+      });
+    };
+
+    checkUsers();
+
+    const interval = setInterval(checkUsers, 30000); // Check every 30 seconds
+    return () => clearInterval(interval);
+  }, [users.length]);
+
+  console.log("Current users:", users);
+
 
   const openModal = (user?: User) => {
     if (user) {
       setEditingUser(user);
       setFormData({
-        name: user.name,
+        name: user.username,
         email: user.email,
         password: '',
         role: user.role,
@@ -85,34 +83,60 @@ export function UserManagementPage() {
     
     if (editingUser) {
       // Update existing user
+      console.log(editingUser.userId, formData);
+      console.log(editingUser)
+
+      api.put(`/api/users/${editingUser.userId}`, {
+        username: formData.name,
+        email: formData.email,
+        role: formData.role,
+        ...(formData.password && { password: formData.password }) // Only include password if it's not empty
+      }).then(response => {
+        if (response.status === 200) {
+          console.log("User updated successfully");
+        }
+      });
+
       setUsers(users.map(u => 
-        u.id === editingUser.id 
-          ? { ...u, name: formData.name, email: formData.email, role: formData.role }
+        u.userId === editingUser.userId 
+          ? { ...u, username: formData.name, email: formData.email, role: formData.role }
           : u
       ));
     } else {
       // Create new user
-      const newUser: User = {
-        id: Date.now().toString(),
-        name: formData.name,
+      api.post('/api/users', {
+        username: formData.name,
+        password: formData.password,
         email: formData.email,
         role: formData.role,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-      setUsers([...users, newUser]);
+      }).then(response => {
+        if (response.status === 201) {
+          console.log("User created successfully");
+          setUsers([...users, {
+            username: formData.name, 
+            email: formData.email, 
+            role: formData.role, 
+            createdAt: new Date().toISOString()} as User]);
+        }
+      });
     }
     
     closeModal();
   };
 
-  const handleDelete = (id: string) => {
-    setUsers(users.filter(u => u.id !== id));
+  const handleDelete = (id: number) => {
+    setUsers(users.filter(u => u.userId !== id));
+    api.delete(`/api/users/${id}`).then(response => {
+      if (response.status === 201) {
+        console.log("User deleted successfully");
+      }
+    });
     setDeleteConfirmId(null);
   };
 
-  const getRoleIcon = (role: UserRole) => {
+  const getRoleIcon = (role: string) => {
     switch (role) {
-      case 'Admin':
+      case 'admin':
         return <Shield className="w-4 h-4" />;
       case 'Operator':
         return <SettingsIcon className="w-4 h-4" />;
@@ -121,9 +145,9 @@ export function UserManagementPage() {
     }
   };
 
-  const getRoleColor = (role: UserRole) => {
+  const getRoleColor = (role: string) => {
     switch (role) {
-      case 'Admin':
+      case 'admin':
         return 'bg-red-100 text-red-700 border-red-200';
       case 'Operator':
         return 'bg-indigo-100 text-indigo-700 border-indigo-200';
@@ -133,9 +157,12 @@ export function UserManagementPage() {
   };
 
   const filteredUsers = users.filter(user =>
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+
+
 
   return (
     <div className="min-h-[calc(100vh-4rem)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -204,15 +231,15 @@ export function UserManagementPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={user.userId} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-indigo-100 to-blue-100 rounded-full flex items-center justify-center">
                           <span className="text-indigo-700 font-bold text-sm">
-                            {user.name.split(' ').map(n => n[0]).join('')}
+                            {user.username.split(' ').map(n => n[0]).join('')}
                           </span>
                         </div>
-                        <span className="font-semibold text-slate-900">{user.name}</span>
+                        <span className="font-semibold text-slate-900">{user.username}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
@@ -239,10 +266,10 @@ export function UserManagementPage() {
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        {deleteConfirmId === user.id ? (
+                        {deleteConfirmId === user.userId ? (
                           <div className="flex items-center gap-1">
                             <button
-                              onClick={() => handleDelete(user.id)}
+                              onClick={() => handleDelete(user.userId)}
                               className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
                             >
                               Bestätigen
@@ -256,7 +283,7 @@ export function UserManagementPage() {
                           </div>
                         ) : (
                           <button
-                            onClick={() => setDeleteConfirmId(user.id)}
+                            onClick={() => setDeleteConfirmId(user.userId)}
                             className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                             title="Löschen"
                           >
@@ -360,7 +387,7 @@ export function UserManagementPage() {
                   Rolle
                 </label>
                 <div className="space-y-2">
-                  {(['Admin', 'Operator', 'Viewer'] as UserRole[]).map((role) => (
+                  {(['admin', 'Operator', 'Viewer'] as UserRole[]).map((role) => (
                     <label
                       key={role}
                       className={`flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-all ${
@@ -374,7 +401,7 @@ export function UserManagementPage() {
                         name="role"
                         value={role}
                         checked={formData.role === role}
-                        onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })}
+                        onChange={(e) => setFormData({ ...formData, role: e.target.value as string })}
                         className="w-4 h-4 text-indigo-600 accent-indigo-600"
                       />
                       <div className="flex items-center gap-2">
@@ -382,9 +409,9 @@ export function UserManagementPage() {
                         <div>
                           <div className="font-semibold text-slate-900">{role}</div>
                           <div className="text-xs text-slate-500">
-                            {role === 'Admin' && 'Vollzugriff auf alle Funktionen'}
-                            {role === 'Operator' && 'Bedienung und Einstellungen'}
-                            {role === 'Viewer' && 'Nur Ansicht, keine Änderungen'}
+                            {role.toUpperCase() === 'ADMIN' && 'Vollzugriff auf alle Funktionen'}
+                            {role.toUpperCase() === 'OPERATOR' && 'Bedienung und Einstellungen'}
+                            {role.toUpperCase() === 'VIEWER' && 'Nur Ansicht, keine Änderungen'}
                           </div>
                         </div>
                       </div>
@@ -405,6 +432,7 @@ export function UserManagementPage() {
                 <button
                   type="submit"
                   className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
+                  onClick={() => editingUser ? console.log("Updating user...", formData) : console.log("Creating user...", formData)}
                 >
                   {editingUser ? 'Speichern' : 'Erstellen'}
                 </button>
