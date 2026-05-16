@@ -90,7 +90,7 @@ export function AccountPage({ loginData, userData }: { loginData: any; userData:
 
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] p-8 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className="min-h-[calc(100vh)] p-8 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header Card */}
         <div className="bg-white rounded-3xl shadow-xl p-8 border border-indigo-100">

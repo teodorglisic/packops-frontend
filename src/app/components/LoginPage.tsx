@@ -70,7 +70,7 @@ export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn:
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-8 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className="min-h-[calc(100vh)] flex items-center justify-center p-8 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       <div className="w-full max-w-md">
         <div className="bg-white rounded-3xl shadow-2xl p-8 border border-indigo-100">
           {/* Header */}
@@ -166,23 +166,21 @@ export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn:
             {/* Login Button */}
             <button
               type="submit"
-              className="w-full bg-gradient-to-r from-indigo-500 to-blue-600 text-white py-3 rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
+              disabled={!serverAvailable}
+              className={`w-full py-3 rounded-xl font-semibold transition-all text-white ${
+                !serverAvailable
+                  ? 'bg-slate-400 cursor-not-allowed opacity-60'
+                  : 'bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]'
+              }`}
             >
               Anmelden
             </button>
           </form>
 
           {/* Footer */}
-          <div className="mt-6 text-center">
-            <a href="#" className="text-sm text-indigo-600 hover:text-indigo-700 font-medium">
-              Passwort vergessen?
-            </a>
+          <div className="mt-6 text-center text-sm text-slate-500">
+            <p>Keine Zugangsdaten? Kontaktieren Sie Ihren Administrator.</p>
           </div>
-        </div>
-
-        {/* Demo Hint */}
-        <div className="mt-4 text-center text-sm text-slate-500">
-          Demo: Beliebige Zugangsdaten eingeben
         </div>
       </div>
     </div>

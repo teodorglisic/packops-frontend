@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Package, Search, CheckCircle, Scale, Sliders, Info, Plus, Edit2, Trash2, X } from 'lucide-react';
 import api from '../api';
 import { set } from 'react-hook-form';
+import ErrorMessage from './ErrorMessage';
 
 export interface Product {
   id: string;
@@ -44,6 +45,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string>('');
 
   // Form State
   const [formData, setFormData] = useState({
@@ -113,6 +115,10 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
         })
         .catch(error => {
           console.error("Failed to update product:", error);
+          setErrorMessage(error.response?.data || 'Fehler beim Aktualisieren des Produkts');
+          setTimeout(() => {
+            setErrorMessage('');
+          }, 5000);
         });
       
     } else {
@@ -136,6 +142,10 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
         })
         .catch(error => {
           console.error("Failed to create product:", error);
+          setErrorMessage(error.response?.data || 'Fehler beim Erstellen des Produkts');
+          setTimeout(() => {
+            setErrorMessage('');
+          }, 5000);
         });
     }
     
@@ -166,8 +176,13 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
   });
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className="min-h-[(100vh)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       <div className="max-w-7xl mx-auto">
+        {errorMessage && (
+          <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md">
+            <ErrorMessage message={errorMessage} />
+          </div>
+        )}
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2">

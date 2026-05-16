@@ -1,5 +1,8 @@
 import { Scale, Globe, Sliders, RotateCcw, Save, Lightbulb, Layers, AlertTriangle } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import api from '../api';
+import ErrorMessage from './ErrorMessage';
+import InformationMessage from './InformationMessage';
 
 interface SettingsPageProps {
   targetWeight: number;
@@ -8,48 +11,65 @@ interface SettingsPageProps {
   onLanguageChange: (lang: 'de' | 'en' | 'fr') => void;
 }
 
+interface ConfigurationDto {
+  targetWeight: number;
+  tolerance: number;
+  maxUnits: number;
+  maxIterationsForReject: number;
+  language: 'de' | 'en' | 'fr';
+}
+
 export function SettingsPage({ 
   targetWeight, 
   onTargetWeightChange,
   language,
   onLanguageChange 
 }: SettingsPageProps) {
-  const [bucketCount, setBucketCount] = useState(4);
   const [maxAttempts, setMaxAttempts] = useState(3);
-  const [abortCriteria, setAbortCriteria] = useState<'weight' | 'time' | 'attempts'>('attempts');
-  const [abortValue, setAbortValue] = useState(3);
+  const [maxPortions, setMaxPortions] = useState(100);
   const [tolerance, setTolerance] = useState(5);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
-  // Load settings from localStorage
-  useEffect(() => {
-    const savedBucketCount = localStorage.getItem('bucketCount');
-    const savedMaxAttempts = localStorage.getItem('maxAttempts');
-    const savedAbortCriteria = localStorage.getItem('abortCriteria');
-    const savedAbortValue = localStorage.getItem('abortValue');
-    const savedTolerance = localStorage.getItem('tolerance');
-
-    if (savedBucketCount) setBucketCount(parseInt(savedBucketCount));
-    if (savedMaxAttempts) setMaxAttempts(parseInt(savedMaxAttempts));
-    if (savedAbortCriteria) setAbortCriteria(savedAbortCriteria as 'weight' | 'time' | 'attempts');
-    if (savedAbortValue) setAbortValue(parseInt(savedAbortValue));
-    if (savedTolerance) setTolerance(parseInt(savedTolerance));
-  }, []);
 
   const handleSaveSettings = () => {
-    localStorage.setItem('bucketCount', bucketCount.toString());
-    localStorage.setItem('maxAttempts', maxAttempts.toString());
-    localStorage.setItem('abortCriteria', abortCriteria);
-    localStorage.setItem('abortValue', abortValue.toString());
-    localStorage.setItem('tolerance', tolerance.toString());
-    localStorage.setItem('targetWeight', targetWeight.toString());
-    alert('Einstellungen erfolgreich gespeichert!');
+    console.log("Saving settings:", {
+      targetWeight,
+      tolerance,
+      maxAttempts,
+      maxPortions,
+      language
+    });
+
+    api.put('/api/configuration', {
+      targetWeight,
+      tolerance,
+      maxUnits: maxPortions,
+      maxIterationsForReject: maxAttempts,
+      language
+    } as ConfigurationDto).then(response => {
+      if (response.status === 200) {
+        console.log("Settings saved successfully");
+        setSuccessMessage('Einstellungen erfolgreich gespeichert');
+        // Clear the success message after 5 seconds
+        setTimeout(() => {
+          setSuccessMessage('');
+        }, 5000);
+      }
+    }).catch(error => {
+      console.error("Failed to save settings:", error);
+      console.log(error.response?.data);
+      setErrorMessage(() => error.response?.data);
+      setTimeout(() => {
+          setErrorMessage('');
+        }, 5000);
+    });
+
   };
 
   const handleReset = () => {
-    setBucketCount(4);
     setMaxAttempts(3);
-    setAbortCriteria('attempts');
-    setAbortValue(3);
+    setMaxPortions(100);
     setTolerance(5);
     onTargetWeightChange(80);
   };
@@ -61,8 +81,11 @@ export function SettingsPage({
   ];
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex items-center">
+    <div className="min-h-[calc(100vh)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex items-center">
+      
       <div className="max-w-7xl mx-auto w-full">
+        {errorMessage && <ErrorMessage message={errorMessage} />}
+        {successMessage && <InformationMessage message={successMessage} />}
         {/* Header */}
         <div className="mb-5">
           <h1 className="text-2xl font-bold text-slate-900 mb-1">Einstellungen</h1>
@@ -212,38 +235,28 @@ export function SettingsPage({
               <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
                 <AlertTriangle className="w-4 h-4 text-white" />
               </div>
-              Abbruchkriterien
+              Maximale Portionen
             </h3>
             <div className="space-y-2.5">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Kriterium
-                </label>
-                <select
-                  value={abortCriteria}
-                  onChange={(e) => setAbortCriteria(e.target.value as 'weight' | 'time' | 'attempts')}
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all text-sm"
-                >
-                  <option value="weight">Gewicht</option>
-                  <option value="time">Zeit (Sekunden)</option>
-                  <option value="attempts">Versuche</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  {abortCriteria === 'weight' ? 'Maximales Gewicht (g)' : 
-                   abortCriteria === 'time' ? 'Max. Zeit (Sek.)' : 
-                   'Max. Anzahl'}
+                  Maximale Anzahl Portionen
                 </label>
                 <input
                   type="number"
-                  value={abortValue}
-                  onChange={(e) => setAbortValue(Number(e.target.value))}
+                  value={maxPortions}
+                  onChange={(e) => setMaxPortions(Number(e.target.value))}
                   min="1"
-                  max={abortCriteria === 'weight' ? '1000' : abortCriteria === 'time' ? '60' : '10'}
+                  max="10000"
                   className="w-full px-3 py-1.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all text-lg font-mono"
                 />
+              </div>
+
+              <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg p-2">
+                <Lightbulb className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
+                <span className="text-xs text-amber-900">
+                  <span className="font-semibold">Hinweis:</span> Maschine stoppt nach dieser Anzahl Portionen
+                </span>
               </div>
             </div>
           </div>
@@ -254,26 +267,12 @@ export function SettingsPage({
               <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
                 <Layers className="w-4 h-4 text-white" />
               </div>
-              Behälter
+              Max. Versuche
             </h3>
             <div className="space-y-2.5">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Anzahl Eimer
-                </label>
-                <input
-                  type="number"
-                  value={bucketCount}
-                  onChange={(e) => setBucketCount(Number(e.target.value))}
-                  min="1"
-                  max="10"
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all text-lg font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Max. Versuche
+                  Maximale Versuche pro Portion
                 </label>
                 <input
                   type="number"

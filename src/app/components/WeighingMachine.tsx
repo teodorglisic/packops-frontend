@@ -7,6 +7,8 @@ import { UserManagementPage } from './UserManagementPage';
 import { ProductCatalogPage } from './ProductCatalogPage';
 import type { Product } from './ProductCatalogPage';
 import { MixingRulesPage } from './MixingRulesPage';
+import api from '../api';
+import ErrorMessage from './ErrorMessage';
 
 type TabType = 'home' | 'account' | 'settings' | 'statistics' | 'usermanagement' | 'products' | 'mixingrules';
 
@@ -31,6 +33,8 @@ export function WeighingMachine( {loginData, userData, users, products, setProdu
   const [maxSpeed, setMaxSpeed] = useState(100);
   const [selectedProductId, setSelectedProductId] = useState<string | undefined>(undefined);
   const [selectedProductName, setSelectedProductName] = useState<string>('Manuell');
+  const [process, setProcess] = useState<any>(null);
+  const [errorMessage, setErrorMessage] = useState('');
 
   // Lade Settings aus localStorage
   useEffect(() => {
@@ -60,20 +64,36 @@ export function WeighingMachine( {loginData, userData, users, products, setProdu
     localStorage.setItem('selectedProductName', product.name);
   };
 
-  console.log("Selected Product", selectedProductId, selectedProductName);
-
 
   const toggleMachine = () => {
-    setIsRunning(!isRunning);
     if (!isRunning) {
-      // Simuliere Speed-Änderungen wenn Maschine läuft
-      const interval = setInterval(() => {
-        setSpeed(Math.floor(Math.random() * 100) + 50);
-      }, 2000);
-      return () => clearInterval(interval);
+      api.post("/api/process/start", {}).then(response => {
+      if (response.status === 200) {
+        console.log("Process started successfully");
+        console.log(response.data);
+        setIsRunning(true);
+        setProcess(response.data);
+      }
+    }).catch(error => {
+      console.error("Failed to start process:", error);
+      setErrorMessage('Fehler beim Starten der Maschine:' + ((error.response?.data)?.includes("configuration")? "Bitte setzen Sie die Parameter im Tab Einstellungen" : "Unbekannter Fehler"));
+      setTimeout(() => {
+        setErrorMessage('');
+      }, 5000);
+    });
     } else {
-      setSpeed(0);
+      api.post("/api/process/" + process?.id + "/stop", {}).then(response => {
+        if (response.status === 200) {
+          console.log("Process stopped successfully");
+          console.log(response.data);
+          setIsRunning(false);
+          setProcess(null);
+        }
+      }).catch(error => {
+        console.error("Failed to stop process:", error);
+      });
     }
+
   };
 
   const tabs = [
@@ -86,8 +106,6 @@ export function WeighingMachine( {loginData, userData, users, products, setProdu
     ...((userData?.role)?.toUpperCase() === 'Admin'.toUpperCase() ? [{ id: 'usermanagement' as TabType, icon: Users, label: 'Benutzer' }] : []),
     { id: 'mixingrules' as TabType, icon: Shuffle, label: 'Mischregeln' },
   ];
-
-  console.log(userData)
 
   
 
@@ -116,6 +134,8 @@ export function WeighingMachine( {loginData, userData, users, products, setProdu
         </nav>
       </header>
 
+      
+    
       {/* Content basierend auf aktiven Tab */}
       {activeTab === 'account' ? (
         <AccountPage
@@ -133,7 +153,15 @@ export function WeighingMachine( {loginData, userData, users, products, setProdu
           role = {userData?.role}
         />
       ) : activeTab === 'home' ? (
+        
         <main className="flex-1 p-8 relative">
+
+          {errorMessage && (
+            <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md">
+              <ErrorMessage message={errorMessage} />
+            </div>
+          )}
+
           {/* Oben Links: Set weight */}
           <div className="absolute top-8 left-8">
             <div className="bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl shadow-lg p-6 text-white">
@@ -193,10 +221,11 @@ export function WeighingMachine( {loginData, userData, users, products, setProdu
           <div className="flex items-center justify-center h-full">
             {/* Letzte Portion Display */}
             <div className="bg-white rounded-3xl shadow-2xl p-12 border border-indigo-100">
+              
               <div className="text-center">
                 <div className="text-slate-500 mb-3 text-lg">Letzte Portion</div>
                 <div className="font-mono font-bold bg-gradient-to-r from-indigo-500 to-blue-600 bg-clip-text text-transparent text-[64px]">
-                  {isRunning ? `${Math.floor(Math.random() * 20) + 70}g` : '--g'}
+                  {isRunning ? "Fetch API" : '--g'}
                 </div>
               </div>
             </div>

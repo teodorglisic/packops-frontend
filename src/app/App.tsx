@@ -26,6 +26,7 @@ export default function App() {
   const [userData, setUserData] = useState<any>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [serverAvailable, setServerAvailable] = useState(true);
 
   // Fetch current user data
   useEffect(() => {
@@ -65,7 +66,7 @@ export default function App() {
 
     if (isLoggedIn) {
       fetchUsers();
-      const interval = setInterval(fetchUsers, 30000); // Refresh every 30 seconds
+      const interval = setInterval(fetchUsers, 10000); // Refresh every 10 seconds
       return () => clearInterval(interval);
     }
   }, [isLoggedIn]);
@@ -86,13 +87,10 @@ export default function App() {
 
     if (isLoggedIn) {
       fetchProducts();
-      const interval = setInterval(fetchProducts, 30000); // Refresh every 30 seconds
+      const interval = setInterval(fetchProducts, 10000); // Refresh every 10 seconds
       return () => clearInterval(interval);
     }
   }, [isLoggedIn]);
-
-  
-
 
 
   return (
