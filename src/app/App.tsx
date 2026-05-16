@@ -3,6 +3,17 @@ import { Routes, Route, Navigate, BrowserRouter } from "react-router"
 import { LoginPage } from './components/LoginPage';
 import { WeighingMachine } from './components/WeighingMachine';
 import axios from 'axios';
+import api from './api';
+import type { Product } from './components/ProductCatalogPage';
+
+interface User {
+  userId?: number;
+  username: string;
+  email: string;
+  role: string;
+  createdAt: string;
+  lastLogin?: string;
+}
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -13,10 +24,11 @@ export default function App() {
     usertoken?: string;
   }>({});
   const [userData, setUserData] = useState<any>(null);
+  const [users, setUsers] = useState<User[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
 
-  // Fetch user data when logged in
+  // Fetch current user data
   useEffect(() => {
-     // Clear token on app load
     if (isLoggedIn && loginData.userid && loginData.usertoken) {
       axios.get(`/api/users/${loginData.userid}`,
         {
@@ -35,8 +47,49 @@ export default function App() {
           console.error("Failed to fetch user data:", error);
         });
     }
-
   }, [isLoggedIn, loginData.userid, loginData.usertoken]);
+
+  // Fetch all users
+  useEffect(() => {
+    const fetchUsers = () => {
+      api.get('/api/users')
+        .then(response => {
+          if (response.status === 200) {
+            setUsers(response.data);
+          }
+        })
+        .catch(error => {
+          console.error("Failed to fetch users:", error);
+        });
+    };
+
+    if (isLoggedIn) {
+      fetchUsers();
+      const interval = setInterval(fetchUsers, 30000); // Refresh every 30 seconds
+      return () => clearInterval(interval);
+    }
+  }, [isLoggedIn]);
+
+  // Fetch all products
+  useEffect(() => {
+    const fetchProducts = () => {
+      api.get('/api/products')
+        .then(response => {
+          if (response.status === 200) {
+            setProducts(response.data);
+          }
+        })
+        .catch(error => {
+          console.error("Failed to fetch products:", error);
+        });
+    };
+
+    if (isLoggedIn) {
+      fetchProducts();
+      const interval = setInterval(fetchProducts, 30000); // Refresh every 30 seconds
+      return () => clearInterval(interval);
+    }
+  }, [isLoggedIn]);
 
   
 
@@ -60,7 +113,7 @@ export default function App() {
           element={
             isLoggedIn ? (
               <div className="size-full">
-                <WeighingMachine loginData={loginData} userData={userData} />
+                <WeighingMachine loginData={loginData} userData={userData} users={users} products={products} setProducts={setProducts} />
               </div>
             ) : (
               <Navigate to="/account" replace />

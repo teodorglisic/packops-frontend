@@ -30,7 +30,7 @@ export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn:
 
     checkServerAvailability();
     // Optionally, check periodically
-    const interval = setInterval(checkServerAvailability, 30000); // Check every 30 seconds
+    const interval = setInterval(checkServerAvailability, 10000); // Check every 10 seconds
     return () => clearInterval(interval);
   }, []);
 

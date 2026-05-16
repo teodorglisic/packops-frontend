@@ -10,7 +10,16 @@ import { MixingRulesPage } from './MixingRulesPage';
 
 type TabType = 'home' | 'account' | 'settings' | 'statistics' | 'usermanagement' | 'products' | 'mixingrules';
 
-export function WeighingMachine( {loginData, userData}: {loginData: any; userData: any}) {
+interface User {
+  userId?: number;
+  username: string;
+  email: string;
+  role: string;
+  createdAt: string;
+  lastLogin?: string;
+}
+
+export function WeighingMachine( {loginData, userData, users, products, setProducts}: {loginData: any; userData: any; users: User[]; products: Product[]; setProducts: (products: Product[]) => void}) {
   const [isRunning, setIsRunning] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [speed, setSpeed] = useState(0);
@@ -41,15 +50,17 @@ export function WeighingMachine( {loginData, userData}: {loginData: any; userDat
   const handleProductSelect = (product: Product) => {
     setSelectedProductId(product.id);
     setSelectedProductName(product.name);
-    setTargetWeight(product.targetWeight);
-    setTolerance(product.tolerance);
+    setTargetWeight(product.defaultTargetWeight);
+    setTolerance(product.defaultTolerance);
     
     // Save to localStorage
-    localStorage.setItem('targetWeight', product.targetWeight.toString());
-    localStorage.setItem('tolerance', product.tolerance.toString());
+    localStorage.setItem('targetWeight', product.defaultTargetWeight.toString());
+    localStorage.setItem('tolerance', product.defaultTolerance.toString());
     localStorage.setItem('selectedProductId', product.id);
     localStorage.setItem('selectedProductName', product.name);
   };
+
+  console.log("Selected Product", selectedProductId, selectedProductName);
 
 
   const toggleMachine = () => {
@@ -112,11 +123,13 @@ export function WeighingMachine( {loginData, userData}: {loginData: any; userDat
           userData={userData}
         />
       ) : activeTab === 'usermanagement' ? (
-        <UserManagementPage />
+        <UserManagementPage users={users} />
       ) : activeTab === 'products' ? (
         <ProductCatalogPage 
           selectedProductId={selectedProductId}
           onProductSelect={handleProductSelect}
+          products={products}
+          setProducts={setProducts}
         />
       ) : activeTab === 'home' ? (
         <main className="flex-1 p-8 relative">

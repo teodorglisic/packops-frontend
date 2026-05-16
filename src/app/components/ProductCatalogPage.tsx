@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Package, Search, CheckCircle, Scale, Sliders, Info, Plus, Edit2, Trash2, X } from 'lucide-react';
+import api from '../api';
+import { set } from 'react-hook-form';
 
 export interface Product {
   id: string;
   name: string;
-  category: string;
-  targetWeight: number;
-  tolerance: number;
+  categoryName: string;
+  defaultTargetWeight: number;
+  defaultTolerance: number;
   description: string;
   icon: string;
   color: string;
@@ -15,130 +17,9 @@ export interface Product {
 interface ProductCatalogPageProps {
   selectedProductId?: string;
   onProductSelect: (product: Product) => void;
+  products: Product[];
+  setProducts: (products: Product[]) => void;
 }
-
-const defaultProducts: Product[] = [
-  {
-    id: '1',
-    name: 'Kaffee Bohnen Premium',
-    category: 'Kaffee',
-    targetWeight: 250,
-    tolerance: 5,
-    description: 'Premium Arabica Kaffeebohnen',
-    icon: '☕',
-    color: 'from-amber-500 to-orange-600',
-  },
-  {
-    id: '2',
-    name: 'Kaffee Bohnen Standard',
-    category: 'Kaffee',
-    targetWeight: 500,
-    tolerance: 10,
-    description: 'Standard Kaffeemischung',
-    icon: '☕',
-    color: 'from-amber-500 to-orange-600',
-  },
-  {
-    id: '3',
-    name: 'Müsli Mix',
-    category: 'Frühstück',
-    targetWeight: 375,
-    tolerance: 8,
-    description: 'Hafer, Nüsse und Trockenfrüchte',
-    icon: '🥣',
-    color: 'from-yellow-500 to-amber-600',
-  },
-  {
-    id: '4',
-    name: 'Reis Basmati',
-    category: 'Getreide',
-    targetWeight: 1000,
-    tolerance: 15,
-    description: 'Premium Langkorn Basmati Reis',
-    icon: '🍚',
-    color: 'from-slate-400 to-slate-600',
-  },
-  {
-    id: '5',
-    name: 'Nudeln Penne',
-    category: 'Pasta',
-    targetWeight: 500,
-    tolerance: 10,
-    description: 'Italienische Hartweizen Pasta',
-    icon: '🍝',
-    color: 'from-yellow-400 to-orange-500',
-  },
-  {
-    id: '6',
-    name: 'Mehl Type 405',
-    category: 'Backwaren',
-    targetWeight: 1000,
-    tolerance: 20,
-    description: 'Weizenmehl für Kuchen und Gebäck',
-    icon: '🌾',
-    color: 'from-amber-300 to-amber-500',
-  },
-  {
-    id: '7',
-    name: 'Zucker Weiß',
-    category: 'Süßungsmittel',
-    targetWeight: 1000,
-    tolerance: 15,
-    description: 'Kristallzucker raffiniert',
-    icon: '🧂',
-    color: 'from-slate-100 to-slate-300',
-  },
-  {
-    id: '8',
-    name: 'Salz Meersalz',
-    category: 'Gewürze',
-    targetWeight: 500,
-    tolerance: 10,
-    description: 'Natürliches Meersalz grob',
-    icon: '🧂',
-    color: 'from-blue-200 to-blue-400',
-  },
-  {
-    id: '9',
-    name: 'Nüsse Mix',
-    category: 'Snacks',
-    targetWeight: 200,
-    tolerance: 5,
-    description: 'Cashew, Mandeln, Walnüsse',
-    icon: '🥜',
-    color: 'from-amber-600 to-brown-700',
-  },
-  {
-    id: '10',
-    name: 'Tee Earl Grey',
-    category: 'Tee',
-    targetWeight: 100,
-    tolerance: 3,
-    description: 'Schwarztee mit Bergamotte',
-    icon: '🍵',
-    color: 'from-green-600 to-emerald-700',
-  },
-  {
-    id: '11',
-    name: 'Linsen Rot',
-    category: 'Hülsenfrüchte',
-    targetWeight: 500,
-    tolerance: 10,
-    description: 'Rote Linsen geschält',
-    icon: '🫘',
-    color: 'from-red-400 to-orange-600',
-  },
-  {
-    id: '12',
-    name: 'Haferflocken',
-    category: 'Frühstück',
-    targetWeight: 500,
-    tolerance: 10,
-    description: 'Kernige Haferflocken',
-    icon: '🌾',
-    color: 'from-amber-400 to-yellow-600',
-  },
-];
 
 const colorOptions = [
   { label: 'Amber-Orange', value: 'from-amber-500 to-orange-600' },
@@ -155,10 +36,10 @@ const colorOptions = [
   { label: 'Lila', value: 'from-purple-500 to-pink-600' },
 ];
 
-export function ProductCatalogPage({ selectedProductId, onProductSelect }: ProductCatalogPageProps) {
+export function ProductCatalogPage({ selectedProductId, onProductSelect, products: initialProducts, setProducts: setParentProducts }: ProductCatalogPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Alle');
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[]>(initialProducts);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -166,40 +47,27 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
   // Form State
   const [formData, setFormData] = useState({
     name: '',
-    category: '',
-    targetWeight: 100,
-    tolerance: 5,
+    categoryName: '',
+    defaultTargetWeight: 100,
+    defaultTolerance: 5,
     description: '',
     icon: '📦',
     color: 'from-indigo-500 to-blue-600',
   });
 
-  // Load products from localStorage or use defaults
+  // Update local state when prop changes
   useEffect(() => {
-    const savedProducts = localStorage.getItem('products');
-    if (savedProducts) {
-      setProducts(JSON.parse(savedProducts));
-    } else {
-      setProducts(defaultProducts);
-      localStorage.setItem('products', JSON.stringify(defaultProducts));
-    }
-  }, []);
-
-  // Save products to localStorage whenever they change
-  useEffect(() => {
-    if (products.length > 0) {
-      localStorage.setItem('products', JSON.stringify(products));
-    }
-  }, [products]);
+    setProducts(initialProducts);
+  }, [initialProducts]);
 
   const openModal = (product?: Product) => {
     if (product) {
       setEditingProduct(product);
       setFormData({
         name: product.name,
-        category: product.category,
-        targetWeight: product.targetWeight,
-        tolerance: product.tolerance,
+        categoryName: product.categoryName,
+        defaultTargetWeight: product.defaultTargetWeight,
+        defaultTolerance: product.defaultTolerance,
         description: product.description,
         icon: product.icon,
         color: product.color,
@@ -208,9 +76,9 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
       setEditingProduct(null);
       setFormData({
         name: '',
-        category: '',
-        targetWeight: 100,
-        tolerance: 5,
+        categoryName: '',
+        defaultTargetWeight: 100,
+        defaultTolerance: 5,
         description: '',
         icon: '📦',
         color: 'from-indigo-500 to-blue-600',
@@ -228,35 +96,71 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
     e.preventDefault();
     
     if (editingProduct) {
-      // Update existing product
-      setProducts(products.map(p => 
-        p.id === editingProduct.id 
-          ? { ...p, ...formData }
-          : p
-      ));
+      api.put(`/api/products/${editingProduct.id}`, {
+        productName: formData.name,
+        categoryName: formData.categoryName,
+        targetWeight: formData.defaultTargetWeight,
+        tolerance: formData.defaultTolerance,
+        description: formData.description,
+        icon: formData.icon,
+        color: formData.color,
+      })
+        .then(response => {
+          if (response.status === 200) {
+            setProducts(products.map(p => p.id === editingProduct.id ? response.data : p));
+          }
+        })
+        .catch(error => {
+          console.error("Failed to update product:", error);
+        });
+      
     } else {
       // Create new product
-      const newProduct: Product = {
-        id: Date.now().toString(),
-        ...formData,
-      };
-      setProducts([...products, newProduct]);
+      console.log("Creating new product with data:", formData);
+
+      api.post('/api/products', {
+        productName: formData.name,
+        categoryName: formData.categoryName,
+        targetWeight: formData.defaultTargetWeight,
+        tolerance: formData.defaultTolerance,
+        description: formData.description,
+        icon: formData.icon,
+        color: formData.color,
+      })
+        .then(response => {
+          if (response.status === 200) {
+            console.log("Product created successfully:", response.data);
+            setProducts([...products, response.data]);
+          }
+        })
+        .catch(error => {
+          console.error("Failed to create product:", error);
+        });
     }
     
     closeModal();
   };
 
   const handleDelete = (id: string) => {
+    api.delete(`/api/products/${id}`)
+      .then(response => {
+        if (response.status === 200) {
+          console.log("Product deleted successfully");
+        }
+      })
+      .catch(error => {
+        console.error("Failed to delete product:", error);
+      });
     setProducts(products.filter(p => p.id !== id));
     setDeleteConfirmId(null);
   };
 
-  const categories = ['Alle', ...Array.from(new Set(products.map(p => p.category)))];
+  const categories = ['Alle', ...Array.from(new Set(products.map(p => p.categoryName)))];
 
   const filteredProducts = products.filter(product => {
     const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          product.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'Alle' || product.category === selectedCategory;
+    const matchesCategory = selectedCategory === 'Alle' || product.categoryName === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
@@ -342,7 +246,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
                       <div>
                         <h3 className="text-lg font-bold text-white">{product.name}</h3>
                         <span className="text-xs text-white/80 bg-black/20 px-2 py-0.5 rounded-full">
-                          {product.category}
+                          {product.categoryName}
                         </span>
                       </div>
                     </div>
@@ -373,7 +277,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
                       </div>
                       <div>
                         <div className="text-xs text-slate-500">Zielgewicht</div>
-                        <div className="text-sm font-bold text-slate-900 font-mono">{product.targetWeight}g</div>
+                        <div className="text-sm font-bold text-slate-900 font-mono">{product.defaultTargetWeight}g</div>
                       </div>
                     </div>
 
@@ -384,7 +288,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
                       </div>
                       <div>
                         <div className="text-xs text-slate-500">Toleranz</div>
-                        <div className="text-sm font-bold text-slate-900 font-mono">±{product.tolerance}g</div>
+                        <div className="text-sm font-bold text-slate-900 font-mono">±{product.defaultTolerance}g</div>
                       </div>
                     </div>
                   </div>
@@ -502,8 +406,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
                   <input
                     type="text"
                     required
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    value={formData.categoryName}
+                    onChange={(e) => setFormData({ ...formData, categoryName : e.target.value })}
                     className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                     placeholder="z.B. Kaffee"
                   />
@@ -518,8 +422,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
                     type="number"
                     required
                     min="1"
-                    value={formData.targetWeight}
-                    onChange={(e) => setFormData({ ...formData, targetWeight: Number(e.target.value) })}
+                    value={formData.defaultTargetWeight}
+                    onChange={(e) => setFormData({ ...formData, defaultTargetWeight: Number(e.target.value) })}
                     className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all font-mono"
                     placeholder="250"
                   />
@@ -534,8 +438,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
                     type="number"
                     required
                     min="1"
-                    value={formData.tolerance}
-                    onChange={(e) => setFormData({ ...formData, tolerance: Number(e.target.value) })}
+                    value={formData.defaultTolerance}
+                    onChange={(e) => setFormData({ ...formData, defaultTolerance: Number(e.target.value) })}
                     className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all font-mono"
                     placeholder="5"
                   />
@@ -602,7 +506,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
                     <div>
                       <h3 className="text-lg font-bold text-white">{formData.name || 'Produktname'}</h3>
                       <span className="text-xs text-white/80 bg-black/20 px-2 py-0.5 rounded-full">
-                        {formData.category || 'Kategorie'}
+                        {formData.categoryName || 'Kategorie'}
                       </span>
                     </div>
                   </div>
@@ -621,6 +525,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect }: Produ
                 <button
                   type="submit"
                   className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
+                  onClick={() => editingProduct ? console.log("Editing existing product") : console.log("Creating new product")}
                 >
                   {editingProduct ? 'Speichern' : 'Erstellen'}
                 </button>

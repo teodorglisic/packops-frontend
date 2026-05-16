@@ -14,8 +14,8 @@ interface User {
   lastLogin?: string;
 }
 
-export function UserManagementPage() {
-  const [users, setUsers] = useState<User[]>([]);
+export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
+  const [users, setUsers] = useState<User[]>(initialUsers);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -29,26 +29,10 @@ export function UserManagementPage() {
     role: 'Operator' as string,
   });
 
+  // Update local state when prop changes
   useEffect(() => {
-
-    const checkUsers = async () => {
-    api.get('/api/users')
-      .then(response => {
-        if (response.status === 200) {
-          setUsers(response.data); 
-        }
-      }).catch(error => {
-        console.error("Failed to fetch users:", error);
-      });
-    };
-
-    checkUsers();
-
-    const interval = setInterval(checkUsers, 30000); // Check every 30 seconds
-    return () => clearInterval(interval);
-  }, [users.length]);
-
-  console.log("Current users:", users);
+    setUsers(initialUsers);
+  }, [initialUsers]);
 
 
   const openModal = (user?: User) => {
