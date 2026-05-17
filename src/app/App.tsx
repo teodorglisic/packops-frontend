@@ -5,6 +5,7 @@ import { WeighingMachine } from './components/WeighingMachine';
 import axios from 'axios';
 import api from './api';
 import type { Product } from './components/ProductCatalogPage';
+import { WeighingMachineTest } from './components/WeighingMachineTest';
 
 interface User {
   userId?: number;
@@ -100,7 +101,7 @@ export default function App() {
           path="/account" 
           element={
             isLoggedIn ? (
-              <Navigate to="/weighing" replace />
+              <Navigate to="/test" replace />
             ) : (
               <LoginPage isLoggedIn={setIsLoggedIn} setLoginData={setLoginData} />
             )
@@ -118,6 +119,11 @@ export default function App() {
             )
           } 
         />
+
+        <Route
+        path="/test"
+
+        element={isLoggedIn ? <WeighingMachineTest loginData={loginData} userData={userData} users={users} products={products} setProducts={setProducts} /> : <Navigate to="/account" replace />} />
         <Route path="/" element={<Navigate to="/account" replace />} />
         <Route path="*" element={<Navigate to="/account" replace />} />
       </Routes>
