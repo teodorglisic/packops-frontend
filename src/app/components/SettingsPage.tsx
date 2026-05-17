@@ -5,10 +5,10 @@ import ErrorMessage from './ErrorMessage';
 import InformationMessage from './InformationMessage';
 
 interface SettingsPageProps {
-  targetWeight: number;
-  onTargetWeightChange: (weight: number) => void;
-  language: 'de' | 'en' | 'fr';
-  onLanguageChange: (lang: 'de' | 'en' | 'fr') => void;
+    targetWeight: number;
+    onTargetWeightChange: (value: number) => void;
+    language: "de" | "en" | "fr";
+    onLanguageChange: (value: "de" | "en" | "fr") => void;
 }
 
 interface ConfigurationDto {
@@ -311,30 +311,141 @@ export function SettingsPage({
                     <div className="ml-auto w-4 h-4 bg-white rounded-full flex items-center justify-center">
                       <div className="w-2 h-2 bg-indigo-600 rounded-full" />
                     </div>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
 
-        {/* Action Buttons */}
-        <div className="flex justify-end gap-3">
-          <button
-            onClick={handleReset}
-            className="px-5 py-2 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-all text-sm"
-          >
-            Zurücksetzen
-          </button>
-          <button
-            onClick={handleSaveSettings}
-            className="px-5 py-2 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 text-sm"
-          >
-            <Save className="w-4 h-4" />
-            Einstellungen speichern
-          </button>
+                    {isLoading && (
+                        <div className="mb-6 bg-blue-50 border border-blue-200 text-blue-700 rounded-xl px-4 py-3 text-sm">
+                            Konfiguration wird geladen...
+                        </div>
+                    )}
+
+                    {errorMessage && (
+                        <div className="mb-6 flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
+                            <AlertCircle className="w-5 h-5" />
+                            {errorMessage}
+                        </div>
+                    )}
+
+                    {isSaved && (
+                        <div className="mb-6 flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-4 py-3 text-sm">
+                            <CheckCircle className="w-5 h-5" />
+                            Einstellungen wurden gespeichert.
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
+                            <div className="flex items-center gap-3 mb-4">
+                                <Scale className="w-6 h-6 text-indigo-600" />
+                                <h2 className="text-xl font-bold text-slate-900">Zielgewicht</h2>
+                            </div>
+
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
+                                Zielgewicht in Gramm
+                            </label>
+
+                            <input
+                                type="number"
+                                min="1"
+                                value={localTargetWeight}
+                                onChange={(e) => setLocalTargetWeight(Number(e.target.value))}
+                                className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono"
+                            />
+                        </div>
+
+                        <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
+                            <div className="flex items-center gap-3 mb-4">
+                                <Sliders className="w-6 h-6 text-indigo-600" />
+                                <h2 className="text-xl font-bold text-slate-900">Toleranz</h2>
+                            </div>
+
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
+                                Erlaubte Abweichung in Gramm
+                            </label>
+
+                            <input
+                                type="number"
+                                min="0"
+                                value={tolerance}
+                                onChange={(e) => setTolerance(Number(e.target.value))}
+                                className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono"
+                            />
+                        </div>
+
+                        <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
+                            <div className="flex items-center gap-3 mb-4">
+                                <Gauge className="w-6 h-6 text-indigo-600" />
+                                <h2 className="text-xl font-bold text-slate-900">Max Units</h2>
+                            </div>
+
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
+                                Maximale Anzahl Einheiten
+                            </label>
+
+                            <input
+                                type="number"
+                                min="1"
+                                value={maxUnits}
+                                onChange={(e) => setMaxUnits(Number(e.target.value))}
+                                className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono"
+                            />
+                        </div>
+
+                        <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
+                            <div className="flex items-center gap-3 mb-4">
+                                <AlertCircle className="w-6 h-6 text-indigo-600" />
+                                <h2 className="text-xl font-bold text-slate-900">
+                                    Reject Iterationen
+                                </h2>
+                            </div>
+
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
+                                Maximale Iterationen bis Rückführung
+                            </label>
+
+                            <input
+                                type="number"
+                                min="1"
+                                value={maxIterationsForReject}
+                                onChange={(e) => setMaxIterationsForReject(Number(e.target.value))}
+                                className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono"
+                            />
+                        </div>
+
+                        <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 md:col-span-2">
+                            <div className="flex items-center gap-3 mb-4">
+                                <Globe className="w-6 h-6 text-indigo-600" />
+                                <h2 className="text-xl font-bold text-slate-900">Sprache</h2>
+                            </div>
+
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
+                                Systemsprache
+                            </label>
+
+                            <select
+                                value={localLanguage}
+                                onChange={(e) =>
+                                    setLocalLanguage(e.target.value as "de" | "en" | "fr")
+                                }
+                                className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            >
+                                <option value="de">Deutsch</option>
+                                <option value="en">English</option>
+                                <option value="fr">Français</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="flex justify-end mt-8">
+                        <button
+                            onClick={() => void handleSave()}
+                            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg shadow-indigo-500/30"
+                        >
+                            <Save className="w-5 h-5" />
+                            Speichern
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 }

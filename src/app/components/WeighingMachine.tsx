@@ -314,8 +314,8 @@ export function WeighingMachine({ loginData, userData, users, products, setProdu
                 <span className={`font-semibold ${isRunning ? 'text-emerald-600' : 'text-slate-600'}`}>
                   {isRunning ? 'Maschine läuft' : 'Maschine gestoppt'}
                 </span>
-              </div>
-            </div>
+                            </div>
+                        </div>
 
             <div className="bg-white/90 backdrop-blur-sm rounded-xl shadow-lg p-5 border-l-4 border-indigo-500">
               <div className="text-xs text-slate-500 mb-2">Speed (PPM)</div>

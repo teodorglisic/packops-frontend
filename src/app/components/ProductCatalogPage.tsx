@@ -24,18 +24,18 @@ interface ProductCatalogPageProps {
 }
 
 const colorOptions = [
-  { label: 'Amber-Orange', value: 'from-amber-500 to-orange-600' },
-  { label: 'Gelb-Amber', value: 'from-yellow-500 to-amber-600' },
-  { label: 'Grau', value: 'from-slate-400 to-slate-600' },
-  { label: 'Gelb-Orange', value: 'from-yellow-400 to-orange-500' },
-  { label: 'Hell Amber', value: 'from-amber-300 to-amber-500' },
-  { label: 'Hellgrau', value: 'from-slate-100 to-slate-300' },
-  { label: 'Blau', value: 'from-blue-200 to-blue-400' },
-  { label: 'Braun', value: 'from-amber-600 to-brown-700' },
-  { label: 'Grün', value: 'from-green-600 to-emerald-700' },
-  { label: 'Rot-Orange', value: 'from-red-400 to-orange-600' },
-  { label: 'Indigo-Blau', value: 'from-indigo-500 to-blue-600' },
-  { label: 'Lila', value: 'from-purple-500 to-pink-600' },
+    { label: "Amber-Orange", value: "from-amber-500 to-orange-600" },
+    { label: "Gelb-Amber", value: "from-yellow-500 to-amber-600" },
+    { label: "Grau", value: "from-slate-400 to-slate-600" },
+    { label: "Gelb-Orange", value: "from-yellow-400 to-orange-500" },
+    { label: "Hell Amber", value: "from-amber-300 to-amber-500" },
+    { label: "Hellgrau", value: "from-slate-100 to-slate-300" },
+    { label: "Blau", value: "from-blue-200 to-blue-400" },
+    { label: "Braun", value: "from-amber-600 to-brown-700" },
+    { label: "Grün", value: "from-green-600 to-emerald-700" },
+    { label: "Rot-Orange", value: "from-red-400 to-orange-600" },
+    { label: "Indigo-Blau", value: "from-indigo-500 to-blue-600" },
+    { label: "Lila", value: "from-purple-500 to-pink-600" },
 ];
 
 export function ProductCatalogPage({ selectedProductId, onProductSelect, products: initialProducts, setProducts: setParentProducts, role }: ProductCatalogPageProps) {
@@ -273,10 +273,6 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                         <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center">
                           <CheckCircle className="w-5 h-5 text-indigo-600" />
                         </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
 
                 {/* Card Body */}
                 <div className="p-4 space-y-3">
@@ -354,67 +350,25 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                         <Trash2 className="w-4 h-4" />
                       </button>
                     )}
-                  </div>
+
+                    {errorMessage && (
+                        <div className="mt-4 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
+                            {errorMessage}
+                        </div>
+                    )}
                 </div>
-              </div>
-            );
-          })}
-        </div>
 
-        {/* No Results */}
-        {filteredProducts.length === 0 && (
-          <div className="text-center py-12">
-            <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-bold text-slate-900 mb-2">Keine Produkte gefunden</h3>
-            <p className="text-slate-500">Versuchen Sie eine andere Suche oder Kategorie</p>
-          </div>
-        )}
-
-        {/* Product Count */}
-        <div className="mt-6 text-sm text-slate-500 text-center">
-          {filteredProducts.length} von {products.length} Produkt{products.length !== 1 ? 'en' : ''}
-        </div>
-      </div>
-
-      {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-slate-200 sticky top-0 bg-white rounded-t-2xl">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
-                  {editingProduct ? <Edit2 className="w-5 h-5 text-white" /> : <Plus className="w-5 h-5 text-white" />}
-                </div>
-                <h2 className="text-xl font-bold text-slate-900">
-                  {editingProduct ? 'Produkt bearbeiten' : 'Neues Produkt'}
-                </h2>
-              </div>
-              <button
-                onClick={closeModal}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Name */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Produktname
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                    placeholder="z.B. Kaffee Bohnen"
-                  />
-                </div>
+                <div className="mb-6 space-y-4">
+                    <div className="relative">
+                        <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                        <input
+                            type="text"
+                            placeholder="Produkt suchen..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full pl-12 pr-4 py-3 bg-white border border-indigo-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
+                        />
+                    </div>
 
                 {/* Category */}
                 <div>
@@ -463,21 +417,11 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   />
                 </div>
 
-                {/* Icon */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Icon (Emoji)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={2}
-                    value={formData.icon}
-                    onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                    className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all text-2xl text-center"
-                    placeholder="☕"
-                  />
+                <div className="mt-6 text-sm text-slate-500 text-center">
+                    {filteredProducts.length} von {products.length} Produkt
+                    {products.length !== 1 ? "en" : ""}
                 </div>
+            </div>
 
                 {/* Color */}
                 <div>
@@ -526,8 +470,28 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                       <span className="text-xs text-white/80 bg-black/20 px-2 py-0.5 rounded-full">
                         {formData.categoryName || 'Kategorie'}
                       </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex gap-3 pt-4">
+                                <button
+                                    type="button"
+                                    onClick={closeModal}
+                                    className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-all"
+                                >
+                                    Abbrechen
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
+                                >
+                                    {editingProduct ? "Speichern" : "Erstellen"}
+                                </button>
+                            </div>
+                        </form>
                     </div>
-                  </div>
                 </div>
               </div>
 
@@ -551,7 +515,5 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
             </form>
           </div>
         </div>
-      )}
-    </div>
-  );
+    );
 }

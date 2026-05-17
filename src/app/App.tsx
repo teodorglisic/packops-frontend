@@ -93,6 +93,18 @@ export default function App() {
     }
   }, [isLoggedIn]);
 
+                <Route
+                    path="/weighing"
+                    element={
+                        isLoggedIn ? (
+                            <div className="size-full">
+                                <WeighingMachine />
+                            </div>
+                        ) : (
+                            <Navigate to="/account" replace />
+                        )
+                    }
+                />
 
   return (
     <BrowserRouter>

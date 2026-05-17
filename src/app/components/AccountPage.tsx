@@ -88,6 +88,8 @@ export function AccountPage({ loginData, userData }: { loginData: any; userData:
     }
   }
 
+export function AccountPage() {
+    const role = getStoredRole();
 
   return (
     <div className="min-h-[calc(100vh)] p-8 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -120,21 +122,57 @@ export function AccountPage({ loginData, userData }: { loginData: any; userData:
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Role & Permissions */}
-          <div className="bg-white rounded-2xl shadow-lg p-6 border border-indigo-100">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
-                <Shield className="w-5 h-5 text-white" />
-              </div>
-              <h2 className="text-xl font-bold text-slate-900">Rolle & Berechtigungen</h2>
-            </div>
-            
-            <div className="mb-4">
-              <div className="inline-block px-4 py-2 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-lg font-semibold text-sm">
-                {userData.role}
-              </div>
-            </div>
+    const onLogout = () => {
+        api
+            .post("/api/auth/logout")
+            .then((response) => {
+                if (response.status === 204 || response.status === 200) {
+                    clearAuthData();
+                    window.location.href = "/account";
+                }
+            })
+            .catch((error) => {
+                console.error("Logout failed:", error);
+                clearAuthData();
+                window.location.href = "/account";
+            });
+    };
+
+    return (
+        <div className="min-h-[calc(100vh-4rem)] p-8 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+            <div className="max-w-4xl mx-auto space-y-6">
+                <div className="bg-white rounded-3xl shadow-xl p-8 border border-indigo-100">
+                    <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-6">
+                            <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-2xl flex items-center justify-center">
+                                <User className="w-10 h-10 text-white" />
+                            </div>
+
+                            <div>
+                                <h1 className="text-3xl font-bold text-slate-900 mb-2">
+                                    {userData.username}
+                                </h1>
+
+                                <div className="flex items-center gap-2 text-slate-600">
+                                    <Mail className="w-4 h-4" />
+                                    <span>{userData.email}</span>
+                                </div>
+
+                                <div className="flex items-center gap-2 text-slate-500 text-sm mt-1">
+                                    <Calendar className="w-4 h-4" />
+                                    <span>Letzter Login: {userData.lastLogin}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button
+                            onClick={onLogout}
+                            className="px-6 py-2 bg-slate-100 text-slate-700 rounded-xl font-medium hover:bg-slate-200 transition-colors"
+                        >
+                            Abmelden
+                        </button>
+                    </div>
+                </div>
 
             {/* <div className="space-y-2">
               <p className="text-sm font-medium text-slate-700 mb-3">Berechtigungen:</p>
@@ -248,7 +286,5 @@ export function AccountPage({ loginData, userData }: { loginData: any; userData:
             </form>
           </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 }

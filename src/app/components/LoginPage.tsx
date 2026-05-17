@@ -3,7 +3,19 @@ import { Eye, EyeOff, User, Lock, AlertCircle, Wifi } from 'lucide-react';
 import axios, { Axios } from 'axios';
 import api from '../api';
 
+export function LoginPage({
+                              isLoggedIn,
+                          }: {
+    isLoggedIn: (loggedIn: boolean) => void;
+}) {
+    const [showPassword, setShowPassword] = useState(false);
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
 
+    const handleLogin = (e: FormEvent) => {
+        e.preventDefault();
+        setErrorMessage("");
 
 export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn: boolean) => void, setLoginData: (loginData: any) => void }) {
   const [showPassword, setShowPassword] = useState(false);
