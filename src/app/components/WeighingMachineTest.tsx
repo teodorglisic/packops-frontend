@@ -1,16 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
-import { Home, User, Settings, BarChart3, Play, Square, Target, Gauge, Scale, Users, Package, Shuffle, AlertTriangle, Activity, ListOrdered, ArrowDown, Check, Info } from 'lucide-react';
+import { Home, User, BarChart3, Play, Square, Target, Scale, Users, Package, Shuffle, AlertTriangle, Activity, ListOrdered, ArrowDown, Check, Info, Sliders, Lock } from 'lucide-react';
 import { AccountPage } from './AccountPage';
-import { SettingsPage } from './SettingsPage';
 import { StatisticsPage } from './StatisticsPage';
 import { UserManagementPage } from './UserManagementPage';
 import { ProductCatalogPage } from './ProductCatalogPage';
 import type { Product } from './ProductCatalogPage';
-import { MixingRulesPage } from './MixingRulesPage';
 import api from '../api';
 import ErrorMessage from './ErrorMessage';
 
-type TabType = 'home' | 'account' | 'settings' | 'statistics' | 'usermanagement' | 'products' | 'mixingrules';
+type TabType = 'home' | 'account' | 'statistics' | 'usermanagement' | 'products';
 
 interface User {
   userId?: number;
@@ -102,10 +100,12 @@ const BucketView = ({
 export function WeighingMachineTest({ loginData, userData, users, products, setProducts }: { loginData: any; userData: any; users: User[]; products: Product[]; setProducts: (products: Product[]) => void }) {
   const [isRunning, setIsRunning] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('home');
+  
   const [targetWeight, setTargetWeight] = useState(80);
-  const [language, setLanguage] = useState<'de' | 'en' | 'fr'>('de');
   const [tolerance, setTolerance] = useState(5);
-  const [maxSpeed, setMaxSpeed] = useState(100);
+  const [maxPortions, setMaxPortions] = useState(100);
+  const [maxAttempts, setMaxAttempts] = useState(3);
+  
   const [selectedProductId, setSelectedProductId] = useState<string | undefined>(undefined);
   const [selectedProductName, setSelectedProductName] = useState<string>('Manuell');
   const [errorMessage, setErrorMessage] = useState('');
@@ -120,13 +120,15 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
   useEffect(() => {
     const savedTargetWeight = sessionStorage.getItem('targetWeight');
     const savedTolerance = sessionStorage.getItem('tolerance');
-    const savedSpeed = sessionStorage.getItem('maxSpeed');
+    const savedMaxPortions = sessionStorage.getItem('maxPortions');
+    const savedMaxAttempts = sessionStorage.getItem('maxAttempts');
     const savedProductId = sessionStorage.getItem('selectedProductId');
     const savedProductName = sessionStorage.getItem('selectedProductName');
     
     if (savedTargetWeight) setTargetWeight(parseInt(savedTargetWeight));
     if (savedTolerance) setTolerance(parseInt(savedTolerance));
-    if (savedSpeed) setMaxSpeed(parseInt(savedSpeed));
+    if (savedMaxPortions) setMaxPortions(parseInt(savedMaxPortions));
+    if (savedMaxAttempts) setMaxAttempts(parseInt(savedMaxAttempts));
     
     if (savedProductId && savedProductId !== 'undefined') setSelectedProductId(savedProductId);
     if (savedProductName && savedProductName !== 'undefined') setSelectedProductName(savedProductName);
@@ -144,13 +146,18 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
     sessionStorage.setItem('selectedProductName', product.name);
   };
 
+  const updateSessionParameter = (key: string, value: number) => {
+    sessionStorage.setItem(key, value.toString());
+  };
+
   const toggleMachine = () => {
     if (!isRunning) {
       const startPayload = {
         productConfigurationId: selectedProductId ? parseInt(selectedProductId) : null,
         targetWeight: targetWeight,
         tolerance: tolerance,
-        maxUnits: 100
+        maxUnits: maxPortions,
+        maxIterationsForReject: maxAttempts
       };
 
       api.post("/api/process/start", startPayload)
@@ -248,20 +255,17 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
 
   const userRole = userData?.role?.toUpperCase() || '';
   const hasPermission = userRole === 'ADMIN' || userRole === 'OPERATOR';
-  
   const hasProduct = selectedProductId !== undefined && selectedProductId !== null && selectedProductId !== '' && selectedProductId !== 'undefined';
-  const hasValidSettings = targetWeight > 0 && tolerance > 0;
+  const hasValidSettings = targetWeight > 0 && tolerance > 0 && maxPortions > 0 && maxAttempts > 0;
   
-  const canStart = hasPermission && hasProduct && hasValidSettings;
+  const canStart = hasPermission && hasValidSettings;
   const isStartDisabled = !isRunning && !canStart;
 
   const tabs = [
     { id: 'home' as TabType, icon: Home, label: 'Home' },
     { id: 'products' as TabType, icon: Package, label: 'Produkte' },
-    { id: 'settings' as TabType, icon: Settings, label: 'Einstellungen' },
     { id: 'statistics' as TabType, icon: BarChart3, label: 'Statistiken' },
     ...(userRole === 'ADMIN' ? [{ id: 'usermanagement' as TabType, icon: Users, label: 'Benutzer' }] : []),
-    { id: 'mixingrules' as TabType, icon: Shuffle, label: 'Mischregeln' },
     { id: 'account' as TabType, icon: User, label: 'Account' }
   ];
 
@@ -295,19 +299,7 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
       {activeTab === 'account' ? <AccountPage loginData={loginData} userData={userData} /> :
        activeTab === 'usermanagement' ? <UserManagementPage users={users} /> :
        activeTab === 'products' ? <ProductCatalogPage selectedProductId={selectedProductId} onProductSelect={handleProductSelect} products={products} setProducts={setProducts} role={userData?.role} /> :
-       activeTab === 'settings' ? (
-         <SettingsPage 
-           targetWeight={targetWeight} 
-           onTargetWeightChange={setTargetWeight} 
-           tolerance={tolerance}
-           onToleranceChange={setTolerance}
-           language={language} 
-           onLanguageChange={setLanguage} 
-           isProductSelected={hasProduct}
-         />
-       ) :
        activeTab === 'statistics' ? <StatisticsPage /> :
-       activeTab === 'mixingrules' ? <MixingRulesPage /> :
        activeTab === 'home' ? (
         <main className="flex-1 p-6 relative flex flex-col gap-6 overflow-y-auto">
           {errorMessage && (
@@ -318,7 +310,7 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className={`bg-gradient-to-br rounded-2xl shadow-lg p-6 text-white flex flex-col justify-center relative overflow-hidden transition-colors ${
-              hasProduct ? 'from-indigo-600 to-blue-700' : 'from-slate-400 to-slate-500'
+              hasProduct ? 'from-indigo-600 to-blue-700' : 'from-slate-600 to-slate-700'
             }`}>
               <div className="absolute top-0 right-0 p-4 opacity-20">
                 <Target className="w-24 h-24" />
@@ -330,7 +322,7 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
                   <Scale className="w-3 h-3" /> ±{tolerance}g
                 </div>
                 <div className="flex items-center gap-1 bg-white/20 px-2 py-1 rounded text-xs">
-                  <Package className="w-3 h-3" /> {hasProduct ? selectedProductName : 'Kein Produkt gewählt'}
+                  <Package className="w-3 h-3" /> {hasProduct ? selectedProductName : 'Manuell konfiguriert'}
                 </div>
               </div>
             </div>
@@ -339,7 +331,7 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
               <div>
                 <div className="text-slate-500 text-sm font-medium mb-1">Produktionsfortschritt</div>
                 <div className="text-3xl font-bold text-slate-800 font-mono">
-                  {statusData?.unitsPacked || 0} <span className="text-lg text-slate-400">/ {statusData?.maxUnits || 100}</span>
+                  {statusData?.unitsPacked || 0} <span className="text-lg text-slate-400">/ {statusData?.maxUnits || maxPortions}</span>
                 </div>
               </div>
               <div className="relative w-20 h-20">
@@ -406,13 +398,13 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
                         <BucketView 
                           type="memory" 
                           data={statusData?.memoryBuckets?.[channelIndex * 2]} 
-                          maxIter={statusData?.maxIterationsForReject || 3}
+                          maxIter={statusData?.maxIterationsForReject || maxAttempts}
                           isSelected={statusData?.recentSelectedBuckets?.includes(statusData?.memoryBuckets?.[channelIndex * 2]?.bucketNr ?? -1)}
                         />
                         <BucketView 
                           type="memory" 
                           data={statusData?.memoryBuckets?.[channelIndex * 2 + 1]} 
-                          maxIter={statusData?.maxIterationsForReject || 3}
+                          maxIter={statusData?.maxIterationsForReject || maxAttempts}
                           isSelected={statusData?.recentSelectedBuckets?.includes(statusData?.memoryBuckets?.[channelIndex * 2 + 1]?.bucketNr ?? -1)}
                         />
                       </div>
@@ -424,6 +416,82 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
 
             <div className="xl:col-span-1 flex flex-col gap-6">
               
+              <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-5 flex flex-col">
+                <div className="text-slate-700 font-semibold flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Sliders className="w-5 h-5 text-indigo-500" />
+                    Prozess-Parameter
+                  </div>
+                </div>
+
+                {/* Info-Meldung wenn Produkt gewählt ist */}
+                {hasProduct && (
+                  <div className="mb-4 flex items-start gap-2 bg-indigo-50/50 text-indigo-600 px-3 py-2.5 rounded-lg border border-indigo-100 text-xs leading-relaxed">
+                    <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>Gewicht und Toleranz werden durch das Produkt <strong>{selectedProductName}</strong> vorgegeben.</span>
+                  </div>
+                )}
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+                      Gewicht (g) {hasProduct && <Lock className="w-3 h-3 text-indigo-400" />}
+                    </label>
+                    <input
+                      type="number"
+                      value={targetWeight}
+                      onChange={(e) => {
+                        setTargetWeight(Number(e.target.value));
+                        updateSessionParameter('targetWeight', Number(e.target.value));
+                      }}
+                      disabled={hasProduct || isRunning}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+                      Toleranz (±g) {hasProduct && <Lock className="w-3 h-3 text-indigo-400" />}
+                    </label>
+                    <input
+                      type="number"
+                      value={tolerance}
+                      onChange={(e) => {
+                        setTolerance(Number(e.target.value));
+                        updateSessionParameter('tolerance', Number(e.target.value));
+                      }}
+                      disabled={hasProduct || isRunning}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Ziel-Menge</label>
+                    <input
+                      type="number"
+                      value={maxPortions}
+                      onChange={(e) => {
+                        setMaxPortions(Number(e.target.value));
+                        updateSessionParameter('maxPortions', Number(e.target.value));
+                      }}
+                      disabled={isRunning}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Max Versuche</label>
+                    <input
+                      type="number"
+                      value={maxAttempts}
+                      onChange={(e) => {
+                        setMaxAttempts(Number(e.target.value));
+                        updateSessionParameter('maxAttempts', Number(e.target.value));
+                      }}
+                      disabled={isRunning}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-6 flex flex-col items-center justify-center">
                 <button
                   onClick={isStartDisabled ? undefined : toggleMachine}
@@ -444,31 +512,29 @@ export function WeighingMachineTest({ loginData, userData, users, products, setP
                 </button>
 
                 {isStartDisabled && (
-                  <div className="flex items-center gap-2 mt-4 text-xs font-medium text-amber-600 bg-amber-50 px-3 py-2 rounded-lg border border-amber-200">
+                  <div className="flex items-center gap-2 mt-4 text-xs font-medium text-amber-600 bg-amber-50 px-3 py-2 rounded-lg border border-amber-200 w-full justify-center">
                     <Info className="w-4 h-4 shrink-0" />
                     <span>
                       {!hasPermission 
                         ? 'Keine Berechtigung zum Starten.' 
-                        : !hasProduct 
-                          ? 'Bitte zuerst ein Produkt wählen.' 
-                          : 'Bitte Gewicht und Toleranz einstellen.'}
+                        : 'Bitte gültige Parameter einstellen.'}
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-6 flex-1 flex flex-col">
-                <div className="text-slate-700 font-semibold flex items-center gap-2 mb-4">
+              <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-5 flex-1 flex flex-col max-h-[300px]">
+                <div className="text-slate-700 font-semibold flex items-center gap-2 mb-3">
                   <ListOrdered className="w-5 h-5 text-indigo-500" />
                   Ereignisprotokoll
                 </div>
-                <div className="overflow-y-auto pr-2 space-y-2 flex-1 max-h-[100vh-400px]">
+                <div className="overflow-y-auto pr-2 space-y-2 flex-1">
                   {messageLog.length === 0 ? (
                     <div className="text-slate-400 text-sm text-center mt-4">Keine Meldungen vorhanden</div>
                   ) : (
                     messageLog.map((log, index) => (
-                      <div key={index} className="flex gap-3 text-sm p-3 rounded-lg bg-slate-50 border border-slate-100">
-                        <span className="text-slate-400 font-mono shrink-0 text-xs mt-0.5">{log.time}</span>
+                      <div key={index} className="flex gap-2 text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                        <span className="text-slate-400 font-mono shrink-0 mt-0.5">{log.time}</span>
                         <span className="text-slate-700 font-medium leading-tight">{log.msg}</span>
                       </div>
                     ))

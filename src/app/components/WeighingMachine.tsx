@@ -6,11 +6,10 @@ import { StatisticsPage } from './StatisticsPage';
 import { UserManagementPage } from './UserManagementPage';
 import { ProductCatalogPage } from './ProductCatalogPage';
 import type { Product } from './ProductCatalogPage';
-import { MixingRulesPage } from './MixingRulesPage';
 import api from '../api';
 import ErrorMessage from './ErrorMessage';
 
-type TabType = 'home' | 'account' | 'settings' | 'statistics' | 'usermanagement' | 'products' | 'mixingrules';
+type TabType = 'home' | 'account' | 'settings' | 'statistics' | 'usermanagement' | 'products';
 
 interface User {
   userId?: number;
@@ -190,7 +189,6 @@ export function WeighingMachine({ loginData, userData, users, products, setProdu
     { id: 'settings' as TabType, icon: Settings, label: 'Einstellungen' },
     { id: 'statistics' as TabType, icon: BarChart3, label: 'Statistiken' },
     ...(userRole === 'ADMIN' ? [{ id: 'usermanagement' as TabType, icon: Users, label: 'Benutzer' }] : []),
-    { id: 'mixingrules' as TabType, icon: Shuffle, label: 'Mischregeln' },
     { id: 'account' as TabType, icon: User, label: 'Account' }
   ];
 
@@ -379,8 +377,6 @@ export function WeighingMachine({ loginData, userData, users, products, setProdu
         />
       ) : activeTab === 'statistics' ? (
         <StatisticsPage />
-      ) : activeTab === 'mixingrules' ? (
-        <MixingRulesPage />
       ) : (
         <main className="flex-1 p-8 flex items-center justify-center">
           <div className="text-center">
