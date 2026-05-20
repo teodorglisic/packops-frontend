@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, Plus, Edit2, Trash2, X, Shield, Eye, Settings as SettingsIcon, Search, Loader } from 'lucide-react';
+import { Users, Plus, Edit2, Trash2, X, Shield, Eye, Settings as SettingsIcon, Search, Loader, Globe, CheckCircle } from 'lucide-react';
 import api from '../api';
 
 type UserRole = 'Admin' | 'Operator' | 'Viewer';
@@ -9,8 +9,10 @@ interface User {
   username: string;
   email: string;
   role: string;
+  language?: string;
   createdAt: string;
   lastLogin?: string;
+  active: boolean;
 }
 
 export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
@@ -22,19 +24,17 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
   const [isLoading, setIsLoading] = useState(false);
   const [emailError, setEmailError] = useState('');
 
-  // Form State
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     role: 'Operator' as string,
+    language: 'de' as string,
   });
 
-  // Update local state when prop changes
   useEffect(() => {
     setUsers(initialUsers);
   }, [initialUsers]);
-
 
   const openModal = (user?: User) => {
     if (user) {
@@ -44,6 +44,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
         email: user.email,
         password: '',
         role: user.role,
+        language: user.language || 'de',
       });
     } else {
       setEditingUser(null);
@@ -52,6 +53,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
         email: '',
         password: '',
         role: 'Operator',
+        language: 'de',
       });
     }
     setIsModalOpen(true);
@@ -60,7 +62,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingUser(null);
-    setFormData({ name: '', email: '', password: '', role: 'Operator' });
+    setFormData({ name: '', email: '', password: '', role: 'Operator', language: 'de' });
     setEmailError('');
   };
 
@@ -72,7 +74,6 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate email format
     if (!isValidEmail(formData.email)) {
       setEmailError('Bitte geben Sie eine gültige E-Mail-Adresse ein');
       return;
@@ -82,38 +83,40 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
     
     try {
       if (editingUser) {
-        // Update existing user
         const response = await api.put(`/api/users/${editingUser.userId}`, {
           username: formData.name,
           email: formData.email,
           role: formData.role,
+          language: formData.language,
           ...(formData.password && { password: formData.password })
         });
 
         if (response.status === 200) {
-          console.log("User updated successfully");
           setUsers(users.map(u => 
             u.userId === editingUser.userId 
-              ? { ...u, username: formData.name, email: formData.email, role: formData.role }
+              ? { ...u, username: formData.name, email: formData.email, role: formData.role, language: formData.language }
               : u
           ));
         }
       } else {
-        // Create new user
         const response = await api.post('/api/users', {
           username: formData.name,
           password: formData.password,
           email: formData.email,
           role: formData.role,
+          language: formData.language,
         });
 
         if (response.status === 201) {
-          console.log("User created successfully");
           setUsers([...users, {
+            userId: response.data?.userId || Date.now(),
             username: formData.name, 
             email: formData.email, 
             role: formData.role, 
-            createdAt: new Date().toISOString()} as User]);
+            language: formData.language,
+            createdAt: new Date().toISOString(),
+            active: true
+          } as User]);
         }
       }
       closeModal();
@@ -124,35 +127,40 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
     }
   };
 
-  const handleDelete = (id: number) => {
-    setUsers(users.filter(u => u.userId !== id));
+  const handleToggleStatus = (id: number) => {
     api.delete(`/api/users/${id}`).then(response => {
-      if (response.status === 201) {
-        console.log("User deleted successfully");
+      if (response.status === 201 || response.status === 200 || response.status === 204) {
+        setUsers(users.map(u => 
+          u.userId === id ? { ...u, active: !u.active } : u
+        ));
       }
     });
     setDeleteConfirmId(null);
   };
 
   const getRoleIcon = (role: string) => {
-    switch (role) {
-      case 'admin':
-        return <Shield className="w-4 h-4" />;
-      case 'Operator':
-        return <SettingsIcon className="w-4 h-4" />;
-      case 'Viewer':
-        return <Eye className="w-4 h-4" />;
+    switch (role.toLowerCase()) {
+      case 'admin': return <Shield className="w-4 h-4" />;
+      case 'operator': return <SettingsIcon className="w-4 h-4" />;
+      case 'viewer': return <Eye className="w-4 h-4" />;
+      default: return <User className="w-4 h-4" />;
     }
   };
 
   const getRoleColor = (role: string) => {
-    switch (role) {
-      case 'admin':
-        return 'bg-red-100 text-red-700 border-red-200';
-      case 'Operator':
-        return 'bg-indigo-100 text-indigo-700 border-indigo-200';
-      case 'Viewer':
-        return 'bg-slate-100 text-slate-700 border-slate-200';
+    switch (role.toLowerCase()) {
+      case 'admin': return 'bg-red-100 text-red-700 border-red-200';
+      case 'operator': return 'bg-indigo-100 text-indigo-700 border-indigo-200';
+      case 'viewer': return 'bg-slate-100 text-slate-700 border-slate-200';
+      default: return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+  };
+
+  const getFlagEmoji = (langCode: string | undefined) => {
+    switch(langCode?.toLowerCase()) {
+      case 'en': return '🇬🇧';
+      case 'fr': return '🇫🇷';
+      case 'de': default: return '🇩🇪';
     }
   };
 
@@ -160,9 +168,6 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
     user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
-
-
 
   return (
     <div className="min-h-[calc(100vh)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -209,52 +214,45 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
             <table className="w-full">
               <thead className="bg-gradient-to-r from-indigo-50 to-blue-50 border-b border-indigo-100">
                 <tr>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                    Benutzer
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                    E-Mail
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                    Rolle
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                    Erstellt am
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                    Letzter Login
-                  </th>
-                  <th className="px-6 py-4 text-right text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                    Aktionen
-                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">Benutzer</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">E-Mail</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">Sprache</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">Rolle</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">Letzter Login</th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold text-slate-700 uppercase tracking-wider">Aktionen</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredUsers.map((user) => (
-                  <tr key={user.userId} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
+                  <tr 
+                    key={user.userId} 
+                    className={`transition-colors ${user.active === false ? 'bg-slate-50' : 'hover:bg-slate-50'}`}
+                  >
+                    <td className={`px-6 py-4 whitespace-nowrap ${user.active === false ? 'opacity-50 grayscale' : ''}`}>
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-indigo-100 to-blue-100 rounded-full flex items-center justify-center">
                           <span className="text-indigo-700 font-bold text-sm">
-                            {user.username.split(' ').map(n => n[0]).join('')}
+                            {user.username.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
                           </span>
                         </div>
                         <span className="font-semibold text-slate-900">{user.username}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                    <td className={`px-6 py-4 whitespace-nowrap text-sm text-slate-600 ${user.active === false ? 'opacity-50 grayscale' : ''}`}>
                       {user.email}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className={`px-6 py-4 whitespace-nowrap text-sm text-slate-600 ${user.active === false ? 'opacity-50 grayscale' : ''}`}>
+                      <span className="flex items-center gap-1.5" title={user.language?.toUpperCase() || 'DE'}>
+                        {getFlagEmoji(user.language)} <span className="text-xs uppercase font-medium">{user.language || 'de'}</span>
+                      </span>
+                    </td>
+                    <td className={`px-6 py-4 whitespace-nowrap ${user.active === false ? 'opacity-50 grayscale' : ''}`}>
                       <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border ${getRoleColor(user.role)}`}>
                         {getRoleIcon(user.role)}
                         <span className="text-xs font-semibold">{user.role}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                      {user.createdAt}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                    <td className={`px-6 py-4 whitespace-nowrap text-sm text-slate-600 ${user.active === false ? 'opacity-50 grayscale' : ''}`}>
                       {user.lastLogin || 'Noch nie'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">
@@ -266,28 +264,39 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        {deleteConfirmId === user.userId ? (
-                          <div className="flex items-center gap-1">
+                        
+                        {user.active !== false ? (
+                          deleteConfirmId === user.userId ? (
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => handleToggleStatus(user.userId!)}
+                                className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
+                              >
+                                Bestätigen
+                              </button>
+                              <button
+                                onClick={() => setDeleteConfirmId(null)}
+                                className="px-2 py-1 text-xs bg-slate-200 text-slate-700 rounded hover:bg-slate-300 transition-colors"
+                              >
+                                Abbrechen
+                              </button>
+                            </div>
+                          ) : (
                             <button
-                              onClick={() => handleDelete(user.userId!)}
-                              className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
+                              onClick={() => setDeleteConfirmId(user.userId!)}
+                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              title="Deaktivieren"
                             >
-                              Bestätigen
+                              <Trash2 className="w-4 h-4" />
                             </button>
-                            <button
-                              onClick={() => setDeleteConfirmId(null)}
-                              className="px-2 py-1 text-xs bg-slate-200 text-slate-700 rounded hover:bg-slate-300 transition-colors"
-                            >
-                              Abbrechen
-                            </button>
-                          </div>
+                          )
                         ) : (
                           <button
-                            onClick={() => setDeleteConfirmId(user.userId!)}
-                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Löschen"
+                            onClick={() => handleToggleStatus(user.userId!)}
+                            className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                            title="Aktivieren"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <CheckCircle className="w-4 h-4" />
                           </button>
                         )}
                       </div>
@@ -315,9 +324,10 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col">
+            
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-slate-200">
+            <div className="flex items-center justify-between p-6 border-b border-slate-200 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
                   {editingUser ? <Edit2 className="w-5 h-5 text-white" /> : <Plus className="w-5 h-5 text-white" />}
@@ -334,134 +344,161 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
               </button>
             </div>
 
-            {/* Modal Body */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              {/* Name */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  disabled={isLoading}
-                  className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
-                  placeholder="Max Müller"
-                />
-              </div>
+            {/* Modal Body (Scrollable) */}
+            <div className="p-6 overflow-y-auto">
+              <form id="user-form" onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    disabled={isLoading}
+                    className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    placeholder="Max Müller"
+                  />
+                </div>
 
-              {/* Email */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  E-Mail
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => {
-                    setFormData({ ...formData, email: e.target.value });
-                    setEmailError('');
-                  }}
-                  disabled={isLoading}
-                  className={`w-full px-4 py-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
-                    emailError
-                      ? 'border-red-300 focus:ring-red-500'
-                      : 'border-slate-300 focus:ring-indigo-500'
-                  } disabled:bg-slate-100 disabled:cursor-not-allowed`}
-                  placeholder="max.mueller@example.com"
-                />
-                {emailError && (
-                  <p className="text-sm text-red-600 mt-1">{emailError}</p>
-                )}
-              </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">E-Mail</label>
+                  <input
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => {
+                      setFormData({ ...formData, email: e.target.value });
+                      setEmailError('');
+                    }}
+                    disabled={isLoading}
+                    className={`w-full px-4 py-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
+                      emailError ? 'border-red-300 focus:ring-red-500' : 'border-slate-300 focus:ring-indigo-500'
+                    } disabled:bg-slate-100 disabled:cursor-not-allowed`}
+                    placeholder="max.mueller@example.com"
+                  />
+                  {emailError && <p className="text-sm text-red-600 mt-1">{emailError}</p>}
+                </div>
 
-              {/* Password */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  {editingUser ? 'Neues Passwort (optional)' : 'Passwort'}
-                </label>
-                <input
-                  type="password"
-                  required={!editingUser}
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  disabled={isLoading}
-                  className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
-                  placeholder="••••••••"
-                />
-              </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    {editingUser ? 'Neues Passwort (optional)' : 'Passwort'}
+                  </label>
+                  <input
+                    type="password"
+                    required={!editingUser}
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    disabled={isLoading}
+                    className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    placeholder="••••••••"
+                  />
+                </div>
 
-              {/* Role */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Rolle
-                </label>
-                <div className="space-y-2">
-                  {(['admin', 'Operator', 'Viewer'] as UserRole[]).map((role) => (
-                    <label
-                      key={role}
-                      className={`flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-all ${
-                        isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                      } ${
-                        formData.role === role
-                          ? 'border-indigo-500 bg-indigo-50'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="role"
-                        value={role}
-                        checked={formData.role === role}
-                        onChange={(e) => setFormData({ ...formData, role: e.target.value as string })}
-                        disabled={isLoading}
-                        className="w-4 h-4 text-indigo-600 accent-indigo-600 disabled:cursor-not-allowed"
-                      />
-                      <div className="flex items-center gap-2">
-                        {getRoleIcon(role)}
-                        <div>
-                          <div className="font-semibold text-slate-900">{role}</div>
-                          <div className="text-xs text-slate-500">
-                            {role.toUpperCase() === 'ADMIN' && 'Vollzugriff auf alle Funktionen'}
-                            {role.toUpperCase() === 'OPERATOR' && 'Bedienung und Einstellungen'}
-                            {role.toUpperCase() === 'VIEWER' && 'Nur Ansicht, keine Änderungen'}
+                {/* Sprachauswahl */}
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-slate-500" /> Bevorzugte Sprache
+                  </label>
+                  <div className="flex gap-2">
+                    {[
+                      { code: 'de', label: 'Deutsch', flag: '🇩🇪' },
+                      { code: 'en', label: 'English', flag: '🇬🇧' },
+                      { code: 'fr', label: 'Français', flag: '🇫🇷' }
+                    ].map(lang => (
+                      <label
+                        key={lang.code}
+                        className={`flex-1 flex flex-col items-center justify-center py-2 border-2 rounded-xl cursor-pointer transition-all ${
+                          isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                        } ${
+                          formData.language === lang.code
+                            ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                            : 'border-slate-200 hover:border-slate-300 bg-white text-slate-600'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="language"
+                          value={lang.code}
+                          checked={formData.language === lang.code}
+                          onChange={(e) => setFormData({ ...formData, language: e.target.value })}
+                          disabled={isLoading}
+                          className="sr-only"
+                        />
+                        <span className="text-xl mb-1">{lang.flag}</span>
+                        <span className="text-xs font-semibold">{lang.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">Rolle</label>
+                  <div className="space-y-2">
+                    {(['Admin', 'Operator', 'Viewer'] as UserRole[]).map((role) => (
+                      <label
+                        key={role}
+                        className={`flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-all ${
+                          isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                        } ${
+                          formData.role === role ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 hover:border-slate-300 bg-white'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="role"
+                          value={role}
+                          checked={formData.role === role}
+                          onChange={(e) => setFormData({ ...formData, role: e.target.value as string })}
+                          disabled={isLoading}
+                          className="w-4 h-4 text-indigo-600 accent-indigo-600 disabled:cursor-not-allowed"
+                        />
+                        <div className="flex items-center gap-2">
+                          {getRoleIcon(role)}
+                          <div>
+                            <div className="font-semibold text-slate-900">{role}</div>
+                            <div className="text-xs text-slate-500">
+                              {role.toUpperCase() === 'ADMIN' && 'Vollzugriff auf alle Funktionen'}
+                              {role.toUpperCase() === 'OPERATOR' && 'Bedienung und Einstellungen'}
+                              {role.toUpperCase() === 'VIEWER' && 'Nur Ansicht, keine Änderungen'}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </label>
-                  ))}
+                      </label>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </form>
+            </div>
 
-              {/* Actions */}
-              <div className="flex gap-3 pt-4">
+            {/* Modal Footer (Actions) */}
+            <div className="p-6 border-t border-slate-200 bg-slate-50 rounded-b-2xl shrink-0">
+              <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={isLoading}
-                  className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Abbrechen
                 </button>
                 <button
                   type="submit"
+                  form="user-form"
                   disabled={isLoading}
                   className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center gap-2"
                 >
                   {isLoading ? (
                     <>
                       <Loader className="w-4 h-4 animate-spin" />
-                      <span>Wird gespeichert...</span>
+                      <span>Speichert...</span>
                     </>
                   ) : (
                     <span>{editingUser ? 'Speichern' : 'Erstellen'}</span>
                   )}
                 </button>
               </div>
-            </form>
+            </div>
+
           </div>
         </div>
       )}

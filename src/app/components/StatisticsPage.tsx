@@ -2,6 +2,28 @@ import { useState, useEffect } from 'react';
 import { BarChart3, TrendingDown, Target, AlertTriangle, PackageCheck, Scale, Activity, Lightbulb, Clock, ArrowRight } from 'lucide-react';
 import api from '../api';
 
+// Chart.js Imports
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+} from 'chart.js';
+import { Bar } from 'react-chartjs-2';
+
+// Chart.js Registrierung
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend
+);
+
 interface StatsData {
   totalPackages: number;
   goodPackages: number;
@@ -17,44 +39,28 @@ interface StatsData {
 export function StatisticsPage() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<StatsData | null>(null);
+  const [error, setError] = useState('');
 
-  // Simuliere oder lade echte Daten vom Backend
+  // Lade ECHTE Daten vom Backend
   useEffect(() => {
-    // In einer echten App würde hier ein api.get('/api/statistics') stehen.
-    // Wir simulieren hier realistische Maschinendaten für das Dashboard.
-    const fetchStats = () => {
-      setLoading(true);
-      setTimeout(() => {
-        setStats({
-          totalPackages: 12450,
-          goodPackages: 11952,
-          yieldPercent: 96.0,
-          targetWeight: 80,
-          averageWeight: 81.2,
-          averageGiveaway: 1.2,
-          packagesPerMinute: 68,
-          totalDeadlocks: 14,
-          weightDistribution: [
-            { label: '76g', count: 120, isTarget: false },
-            { label: '77g', count: 350, isTarget: false },
-            { label: '78g', count: 850, isTarget: false },
-            { label: '79g', count: 1800, isTarget: false },
-            { label: '80g', count: 3200, isTarget: true },
-            { label: '81g', count: 2900, isTarget: false },
-            { label: '82g', count: 1500, isTarget: false },
-            { label: '83g', count: 900, isTarget: false },
-            { label: '84g', count: 500, isTarget: false },
-            { label: '85g', count: 330, isTarget: false },
-          ]
-        });
+    const fetchStats = async () => {
+      try {
+        const response = await api.get('/api/statistics');
+        setStats(response.data);
+      } catch (err) {
+        console.error("Fehler beim Laden der Statistiken:", err);
+        setError("Statistiken konnten nicht geladen werden.");
+      } finally {
         setLoading(false);
-      }, 800);
+      }
     };
 
     fetchStats();
+    const interval = setInterval(fetchStats, 2000); // Refresh every 2 seconds
+    return () => clearInterval(interval);
   }, []);
 
-  if (loading || !stats) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[calc(100vh)] bg-slate-50">
         <div className="flex flex-col items-center gap-4">
@@ -65,9 +71,91 @@ export function StatisticsPage() {
     );
   }
 
-  // Berechnungen für Insights
-  const totalGiveawayKg = ((stats.totalPackages * stats.averageGiveaway) / 1000).toFixed(1);
-  const maxDistributionCount = Math.max(...stats.weightDistribution.map(d => d.count));
+  if (error || !stats) {
+    return (
+      <div className="flex items-center justify-center h-full min-h-[calc(100vh)] bg-slate-50 p-6">
+        <div className="bg-red-50 text-red-600 p-4 rounded-xl border border-red-100 flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5" />
+          <span className="font-medium">{error || 'Keine Daten verfügbar'}</span>
+        </div>
+      </div>
+    );
+  }
+
+  const hasData = stats.totalPackages > 0;
+  const totalGiveawayKg = ((stats.totalPackages * stats.averageGiveaway) / 1000).toFixed(2);
+
+  if (!hasData) {
+    return (
+      <div className="flex items-center justify-center h-full min-h-[calc(100vh)] bg-slate-50 p-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-12 text-center max-w-md">
+          <Activity className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-slate-700">Keine Produktionsdaten</h3>
+          <p className="text-slate-500 mt-2 text-sm">Starten Sie einen Produktionslauf auf dem Dashboard, um hier Auswertungen zu sehen.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- CHART.JS KONFIGURATION ---
+  const chartData = {
+    labels: stats.weightDistribution.map(d => d.label),
+    datasets: [
+      {
+        label: 'Anzahl Pakete',
+        data: stats.weightDistribution.map(d => d.count),
+        // Farbe basierend darauf, ob es das Zielgewicht ist oder nicht
+        backgroundColor: stats.weightDistribution.map(d => 
+          d.isTarget ? 'rgba(16, 185, 129, 0.8)' : 'rgba(99, 102, 241, 0.8)' // emerald-500 vs indigo-500
+        ),
+        hoverBackgroundColor: stats.weightDistribution.map(d => 
+          d.isTarget ? 'rgba(16, 185, 129, 1)' : 'rgba(99, 102, 241, 1)'
+        ),
+        borderRadius: 4,
+      },
+    ],
+  };
+
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false, // Legende ausblenden, da es offensichtlich ist
+      },
+      tooltip: {
+        backgroundColor: 'rgba(15, 23, 42, 0.9)', // slate-900
+        padding: 12,
+        titleFont: { size: 14, family: 'Inter, sans-serif' },
+        bodyFont: { size: 13, family: 'Inter, sans-serif' },
+        displayColors: false,
+      },
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: {
+          color: 'rgba(241, 245, 249, 1)', // slate-100
+        },
+        ticks: {
+          color: '#64748b', // slate-500
+          font: { family: 'Inter, sans-serif' }
+        }
+      },
+      x: {
+        grid: {
+          display: false,
+        },
+        ticks: {
+          color: '#64748b', // slate-500
+          font: {
+            family: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', // Mono für Gewichte
+            weight: 500
+          }
+        }
+      },
+    },
+  };
 
   return (
     <div className="min-h-[calc(100vh)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -76,11 +164,11 @@ export function StatisticsPage() {
         <div className="flex justify-between items-end mb-2">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 mb-1">Produktions-Statistiken</h1>
-            <p className="text-sm text-slate-500">Umfassende Analyse der aktuellen Schicht</p>
+            <p className="text-sm text-slate-500">Umfassende Analyse aller Produktionsläufe</p>
           </div>
           <div className="flex items-center gap-2 text-sm font-medium text-slate-500 bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-sm">
             <Clock className="w-4 h-4" />
-            Heute, 06:00 - Jetzt
+            Live Daten
           </div>
         </div>
 
@@ -135,7 +223,7 @@ export function StatisticsPage() {
                 <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center">
                   <Activity className="w-5 h-5" />
                 </div>
-                {stats.totalDeadlocks > 10 && (
+                {stats.totalDeadlocks > 0 && (
                   <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md border border-amber-100 flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" /> {stats.totalDeadlocks} Deadlocks
                   </span>
@@ -148,8 +236,8 @@ export function StatisticsPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Chart: Gewichtsverteilung */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 lg:col-span-2 flex flex-col">
+          {/* Main Chart: Gewichtsverteilung mit Chart.js */}
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 lg:col-span-2 flex flex-col min-h-[400px]">
             <div className="flex justify-between items-center mb-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -160,33 +248,9 @@ export function StatisticsPage() {
               </div>
             </div>
 
-            <div className="flex-1 flex items-end justify-between gap-2 mt-4 pt-4 border-t border-slate-100 min-h-[250px] relative">
-              {/* Target Line im Hintergrund */}
-              <div className="absolute left-0 top-0 w-full h-full pointer-events-none flex items-end pb-8">
-                <div className="w-full border-t border-dashed border-slate-300 relative" style={{ bottom: '50%' }}></div>
-              </div>
-
-              {stats.weightDistribution.map((item, index) => {
-                const heightPercent = (item.count / maxDistributionCount) * 100;
-                return (
-                  <div key={index} className="flex flex-col items-center flex-1 group">
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity mb-2 text-xs font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded shadow-sm">
-                      {item.count}
-                    </div>
-                    <div 
-                      className={`w-full max-w-[40px] rounded-t-sm transition-all duration-500 ${
-                        item.isTarget 
-                          ? 'bg-gradient-to-t from-emerald-400 to-emerald-500 shadow-lg shadow-emerald-500/30' 
-                          : 'bg-gradient-to-t from-indigo-400 to-blue-500 hover:opacity-80'
-                      }`}
-                      style={{ height: `${heightPercent}%`, minHeight: '4px' }}
-                    ></div>
-                    <div className={`mt-3 text-xs font-mono font-medium ${item.isTarget ? 'text-emerald-600 font-bold' : 'text-slate-500'}`}>
-                      {item.label}
-                    </div>
-                  </div>
-                );
-              })}
+            {/* Hier wird das Chart.js Diagramm gerendert */}
+            <div className="flex-1 w-full relative">
+              <Bar data={chartData} options={chartOptions as any} />
             </div>
           </div>
 
@@ -202,7 +266,6 @@ export function StatisticsPage() {
             </h2>
 
             <div className="space-y-4 flex-1 z-10">
-              {/* Insight 1: Giveaway Alert */}
               {stats.averageGiveaway > 0 && (
                 <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:bg-white/20 transition-colors">
                   <h3 className="font-semibold text-emerald-300 text-sm mb-2 flex items-center gap-2">
@@ -210,30 +273,30 @@ export function StatisticsPage() {
                   </h3>
                   <p className="text-slate-300 text-sm leading-relaxed">
                     Die Maschine produziert im Schnitt <strong className="text-white">{stats.averageWeight}g</strong> pro Portion. 
-                    Durch eine Reduktion des Durchschnittsgewichts um nur 1g könnten bei dieser Laufzeit <strong className="text-white">ca. 12.5 kg Produkt gespart</strong> werden.
+                    Aktuell haben wir <strong className="text-white">{totalGiveawayKg} kg</strong> verschenktes Produkt.
                   </p>
                 </div>
               )}
 
-              {/* Insight 2: Yield Analysis */}
               <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:bg-white/20 transition-colors">
                 <h3 className="font-semibold text-blue-300 text-sm mb-2 flex items-center gap-2">
                   <Scale className="w-4 h-4" /> Präzision
                 </h3>
                 <p className="text-slate-300 text-sm leading-relaxed">
-                  <strong className="text-white">{stats.yieldPercent}%</strong> der Packungen sind in der Toleranz. Die Verteilungskurve verschiebt sich leicht nach rechts (Übergewicht). Eine Neukalibrierung der Zufuhrkanäle wird empfohlen.
+                  <strong className="text-white">{stats.yieldPercent}%</strong> der Packungen sind in der Toleranz. Das ist {stats.yieldPercent > 95 ? "ein hervorragender" : "ein verbesserungsfähiger"} Wert.
                 </p>
               </div>
 
-              {/* Insight 3: Performance */}
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:bg-white/20 transition-colors">
-                <h3 className="font-semibold text-amber-300 text-sm mb-2 flex items-center gap-2">
-                  <Activity className="w-4 h-4" /> Prozessstabilität
-                </h3>
-                <p className="text-slate-300 text-sm leading-relaxed">
-                  Es wurden <strong className="text-white">{stats.totalDeadlocks} Deadlocks</strong> behoben. Der Durchsatz von <strong className="text-white">{stats.packagesPerMinute} PPM</strong> ist stabil und entspricht den Erwartungen für dieses Produkt.
-                </p>
-              </div>
+              {stats.totalDeadlocks > 0 && (
+                <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:bg-white/20 transition-colors">
+                  <h3 className="font-semibold text-amber-300 text-sm mb-2 flex items-center gap-2">
+                    <Activity className="w-4 h-4" /> Prozessstabilität
+                  </h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    Es wurden <strong className="text-white">{stats.totalDeadlocks} Deadlocks</strong> registriert.
+                  </p>
+                </div>
+              )}
             </div>
 
             <button className="mt-6 w-full py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 z-10">

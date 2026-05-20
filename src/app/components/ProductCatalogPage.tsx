@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Package, Search, CheckCircle, Scale, Sliders, Info, Plus, Edit2, Trash2, X } from 'lucide-react';
+import { Package, Search, CheckCircle, Scale, Sliders, Info, Plus, Edit2, Trash2, X, RefreshCw } from 'lucide-react';
 import api from '../api';
-import { set } from 'react-hook-form';
 import ErrorMessage from './ErrorMessage';
 
 export interface Product {
@@ -13,6 +12,7 @@ export interface Product {
   description: string;
   icon: string;
   color: string;
+  active?: boolean;
 }
 
 interface ProductCatalogPageProps {
@@ -46,6 +46,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
+
+  const isAdmin = role.toUpperCase() === 'ADMIN';
 
   // Form State
   const [formData, setFormData] = useState({
@@ -109,8 +111,10 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
         color: formData.color,
       })
         .then(response => {
-          if (response.status === 200) {
-            setProducts(products.map(p => p.id === editingProduct.id ? response.data : p));
+          if (response.status >= 200 && response.status < 300) {
+            const updatedProducts = products.map(p => p.id === editingProduct.id ? response.data : p);
+            setProducts(updatedProducts);
+            setParentProducts(updatedProducts); // Ensure parent state is updated instantly
           }
         })
         .catch(error => {
@@ -135,9 +139,11 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
         color: formData.color,
       })
         .then(response => {
-          if (response.status === 200) {
+          if (response.status >= 200 && response.status < 300) {
             console.log("Product created successfully:", response.data);
-            setProducts([...products, response.data]);
+            const updatedProducts = [...products, response.data];
+            setProducts(updatedProducts);
+            setParentProducts(updatedProducts); // Ensure parent state is updated instantly
           }
         })
         .catch(error => {
@@ -152,23 +158,36 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
     closeModal();
   };
 
-  const handleDelete = (id: string) => {
+  const handleToggleStatus = (id: string) => {
+    // 1. Optimistic Update (Instant UI Change)
+    const updatedProducts = products.map(p => 
+      p.id === id ? { ...p, active: p.active === false ? true : false } : p
+    );
+    setProducts(updatedProducts);
+    setParentProducts(updatedProducts);
+    setDeleteConfirmId(null);
+
+    // 2. Fire API request in background
     api.delete(`/api/products/${id}`)
       .then(response => {
-        if (response.status === 200) {
-          console.log("Product deleted successfully");
-        }
+        console.log("Product status toggled on server");
       })
       .catch(error => {
-        console.error("Failed to delete product:", error);
+        console.error("Failed to toggle product status:", error);
+        // Rollback state if server fails
+        setProducts(products);
+        setParentProducts(products);
+        setErrorMessage('Fehler beim Ändern des Produktstatus');
+        setTimeout(() => setErrorMessage(''), 5000);
       });
-    setProducts(products.filter(p => p.id !== id));
-    setDeleteConfirmId(null);
   };
 
   const categories = ['Alle', ...Array.from(new Set(products.map(p => p.categoryName)))];
 
   const filteredProducts = products.filter(product => {
+    // Filter out deactivated products if user is not an Admin
+    if (!isAdmin && product.active === false) return false;
+
     const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          product.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = selectedCategory === 'Alle' || product.categoryName === selectedCategory;
@@ -243,22 +262,32 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredProducts.map((product) => {
             const isSelected = selectedProductId === product.id;
+            const isDeactivated = product.active === false;
+
+            console.log(product.active)
             
             return (
               <div
                 key={product.id}
-                className={`bg-white rounded-2xl shadow-lg border-2 transition-all ${
+                className={`bg-white rounded-2xl shadow-lg border-2 transition-all relative overflow-hidden ${
                   isSelected
                     ? 'border-indigo-500 ring-4 ring-indigo-100'
                     : 'border-indigo-100 hover:border-indigo-300'
-                }`}
+                } ${isDeactivated ? 'opacity-60 grayscale bg-slate-100' : ''}`}
               >
+                {/* Deaktiviert Badge */}
+                {isDeactivated && (
+                  <div className="absolute top-0 right-0 bg-slate-700 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl z-10">
+                    DEAKTIVIERT
+                  </div>
+                )}
+
                 {/* Card Header */}
                 <div className={`bg-gradient-to-r ${product.color} p-4 rounded-t-2xl relative`}>
                   <div className="flex items-center justify-between">
                     <div 
-                      className="flex items-center gap-3 flex-1 cursor-pointer"
-                      onClick={() => onProductSelect(product)}
+                      className={`flex items-center gap-3 flex-1 ${!isDeactivated ? 'cursor-pointer' : ''}`}
+                      onClick={() => !isDeactivated && onProductSelect(product)}
                     >
                       <div className="text-4xl">{product.icon}</div>
                       <div>
@@ -315,26 +344,35 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   <div className="flex items-center gap-2 pt-2">
                     <button
                       onClick={() => onProductSelect(product)}
+                      disabled={isDeactivated}
                       className={`flex-1 text-center py-2 rounded-lg text-xs font-semibold transition-all ${
                         isSelected
                           ? 'bg-indigo-50 text-indigo-700'
-                          : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                          : isDeactivated
+                            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                            : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                       }`}
                     >
-                      {isSelected ? '✓ Aktives Produkt' : 'Auswählen'}
+                      {isSelected ? '✓ Aktives Produkt' : isDeactivated ? 'Deaktiviert' : 'Auswählen'}
                     </button>
-                    {role.toUpperCase() === "ADMIN" && (<button
-                      onClick={() => openModal(product)}
-                      className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                      title="Bearbeiten"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>)}
+                    
+                    {role.toUpperCase() === "ADMIN" && (
+                      <button
+                        onClick={() => openModal(product)}
+                        className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                        title="Bearbeiten"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    
                     {deleteConfirmId === product.id ? (
                       <div className="flex items-center gap-1">
                         <button
-                          onClick={() => handleDelete(product.id)}
-                          className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
+                          onClick={() => handleToggleStatus(product.id)}
+                          className={`px-2 py-1 text-xs text-white rounded transition-colors ${
+                            isDeactivated ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-red-500 hover:bg-red-600'
+                          }`}
                         >
                           ✓
                         </button>
@@ -345,14 +383,20 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                           ✕
                         </button>
                       </div>
-                    ) : ( role.toUpperCase() === "ADMIN" &&
-                      <button
-                        onClick={() => setDeleteConfirmId(product.id)}
-                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Löschen"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                    ) : ( 
+                      role.toUpperCase() === "ADMIN" && (
+                        <button
+                          onClick={() => setDeleteConfirmId(product.id)}
+                          className={`p-2 rounded-lg transition-colors ${
+                            isDeactivated 
+                              ? 'text-emerald-600 hover:bg-emerald-50' 
+                              : 'text-red-600 hover:bg-red-50'
+                          }`}
+                          title={isDeactivated ? "Wiederherstellen" : "Löschen"}
+                        >
+                          {isDeactivated ? <RefreshCw className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
+                        </button>
+                      )
                     )}
                   </div>
                 </div>
