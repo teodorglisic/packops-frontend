@@ -1,0 +1,290 @@
+{
+  "app": {
+    "offline": {
+      "title": "Verbindung unterbrochen",
+      "message": "Wir haben die Verbindung zum Backend-Server verloren. Bitte prüfen Sie Ihre Netzwerkverbindung. Die Seite wird automatisch neu geladen, sobald der Server wieder erreichbar ist."
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "subtitle": "Konfigurieren Sie Ihre Wiegemaschine",
+    "messages": {
+      "success": "Einstellungen erfolgreich gespeichert",
+      "error": "Fehler beim Speichern der Einstellungen"
+    },
+    "targetWeight": {
+      "title": "Zielgewicht",
+      "weight": "Gewicht (Gramm)",
+      "quickSelect": "Schnellauswahl",
+      "presets": "Voreinstellungen"
+    },
+    "tolerance": {
+      "title": "Toleranzbereich",
+      "deviation": "Abweichung (±g)",
+      "options": {
+        "veryExact": "±1g (Sehr genau)",
+        "exact": "±2g (Genau)",
+        "standard": "±5g (Standard)",
+        "tolerant": "±10g (Tolerant)"
+      },
+      "recommended": "Empfohlen:",
+      "acceptedRange": "Akzeptierter Bereich:"
+    },
+    "speed": {
+      "title": "Geschwindigkeit",
+      "levels": {
+        "slow": "Langsam",
+        "slowDesc": "30-50 Portionen/Min",
+        "medium": "Mittel",
+        "mediumDesc": "50-80 Portionen/Min",
+        "fast": "Schnell",
+        "fastDesc": "80-120 Portionen/Min"
+      }
+    },
+    "maxPortions": {
+      "title": "Maximale Portionen",
+      "label": "Maximale Anzahl Portionen",
+      "hint": "Hinweis:",
+      "hintText": "Maschine stoppt nach dieser Anzahl Portionen"
+    },
+    "maxAttempts": {
+      "title": "Max. Versuche",
+      "label": "Maximale Versuche pro Portion"
+    },
+    "language": {
+      "title": "Sprache"
+    },
+    "buttons": {
+      "reset": "Zurücksetzen",
+      "save": "Einstellungen speichern"
+    }
+  },
+  "weighingMachine": {
+    "tabs": {
+      "home": "Home",
+      "products": "Produkte",
+      "statistics": "Statistiken",
+      "users": "Benutzer",
+      "account": "Account"
+    },
+    "messages": {
+      "machineStarted": "Maschine gestartet",
+      "startError": "Fehler beim Starten: ",
+      "checkParameters": "Bitte Parameter prüfen.",
+      "unknownError": "Unbekannter Fehler",
+      "machineStopped": "Maschine manuell gestoppt",
+      "stopError": "Fehler beim Stoppen der Maschine",
+      "noPermission": "Keine Berechtigung zum Starten.",
+      "invalidParameters": "Bitte gültige Parameter einstellen.",
+      "adminStopOnly": "Nur Administratoren oder der Starter des Prozesses können die Maschine stoppen."
+    },
+    "dashboard": {
+      "currentProgram": "Aktuelles Programm",
+      "manualConfig": "Manuell konfiguriert",
+      "deselectProduct": "Produkt abwählen",
+      "progress": "Produktionsfortschritt",
+      "yield": "Qualitätsausbeute",
+      "deadlocks": "Behobene Deadlocks"
+    },
+    "liveView": {
+      "title": "Live-Ansicht der Schalen",
+      "systemActive": "System Aktiv",
+      "systemStopped": "System Gestoppt",
+      "channel": "Kanal"
+    },
+    "parameters": {
+      "title": "Prozess-Parameter",
+      "productLock": "Gewicht und Toleranz werden durch das Produkt <strong>{{name}}</strong> vorgegeben.",
+      "weight": "Gewicht (g)",
+      "tolerance": "Toleranz (±g)",
+      "targetAmount": "Ziel-Menge",
+      "maxAttempts": "Max. Versuche"
+    },
+    "buttons": {
+      "start": "Produktion Starten",
+      "stop": "Maschine Stoppen"
+    },
+    "logs": {
+      "title": "Ereignisprotokoll",
+      "empty": "Keine Meldungen vorhanden"
+    }
+  },
+  "accountPage": {
+    "logout": "Abmelden",
+    "messages": {
+      "fillAllFields": "Alle Felder müssen ausgefüllt werden",
+      "passwordsNotMatch": "Passwörter stimmen nicht überein",
+      "passwordLength": "Neues Passwort muss mindestens 8 Zeichen lang sein",
+      "passwordSuccess": "Passwort erfolgreich aktualisiert!",
+      "wrongPasswordOrPermission": "Aktuelles Passwort ist falsch oder Sie haben keine Berechtigung",
+      "passwordUpdateFailed": "Passwort konnte nicht aktualisiert werden"
+    },
+    "roles": {
+      "admin": {
+        "label": "Administrator",
+        "permissions": [
+          "Vollzugriff auf alle Systembereiche",
+          "Benutzerverwaltung (Erstellen, Bearbeiten, Löschen)",
+          "Globale Systemeinstellungen ändern",
+          "Produktions- und Mischregeln anpassen",
+          "Maschinensteuerung und Überwachung"
+        ]
+      },
+      "operator": {
+        "label": "Operator",
+        "permissions": [
+          "Maschine starten und stoppen",
+          "Aktives Produkt für die Produktion wechseln",
+          "Maschinenparameter (Toleranz, Speed) anpassen",
+          "Produktionsstatistiken einsehen"
+        ]
+      },
+      "viewer": {
+        "label": "Viewer",
+        "permissions": [
+          "Lesezugriff auf das Dashboard",
+          "Einsicht in Produktionsstatistiken",
+          "Keine Berechtigung zum Starten der Maschine",
+          "Keine Berechtigung Parameter zu ändern"
+        ]
+      }
+    },
+    "permissionsTitle": "Ihre Berechtigungen",
+    "accountDetailsTitle": "Account Details",
+    "createdAt": "Erstellt am",
+    "lastLogin": "Letzter Login",
+    "justNow": "Gerade eben",
+    "passwordSection": {
+      "title": "Passwort ändern",
+      "subtitle": "Schützen Sie Ihren Account mit einem sicheren Passwort",
+      "currentPassword": "Aktuelles Passwort",
+      "newPassword": "Neues Passwort",
+      "confirmPassword": "Passwort bestätigen",
+      "placeholder": "••••••••",
+      "updating": "Wird aktualisiert...",
+      "save": "Passwort speichern"
+    }
+  },
+  "userManagement": {
+    "title": "Benutzerverwaltung",
+    "subtitle": "Verwalten Sie Benutzer und deren Zugriffsrechte",
+    "newUser": "Neuer Benutzer",
+    "searchPlaceholder": "Benutzer suchen...",
+    "table": {
+      "user": "Benutzer",
+      "email": "E-Mail",
+      "language": "Sprache",
+      "role": "Rolle",
+      "lastLogin": "Letzter Login",
+      "actions": "Aktionen",
+      "never": "Noch nie"
+    },
+    "actions": {
+      "edit": "Bearbeiten",
+      "confirm": "Bestätigen",
+      "cancel": "Abbrechen",
+      "deactivate": "Deaktivieren",
+      "activate": "Aktivieren"
+    },
+    "empty": "Keine Benutzer gefunden",
+    "userCount": "{{filtered}} von {{total}} Benutzer(n)",
+    "modal": {
+      "editTitle": "Benutzer bearbeiten",
+      "newTitle": "Neuer Benutzer",
+      "name": "Name",
+      "namePlaceholder": "Max Müller",
+      "email": "E-Mail",
+      "emailPlaceholder": "max.mueller@example.com",
+      "emailError": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
+      "newPasswordOptional": "Neues Passwort (optional)",
+      "password": "Passwort",
+      "passwordPlaceholder": "••••••••",
+      "preferredLanguage": "Bevorzugte Sprache",
+      "languages": {
+        "de": "Deutsch",
+        "en": "English",
+        "fr": "Français"
+      },
+      "role": "Rolle",
+      "roles": {
+        "adminDesc": "Vollzugriff auf alle Funktionen",
+        "operatorDesc": "Bedienung und Einstellungen",
+        "viewerDesc": "Nur Ansicht, keine Änderungen"
+      },
+      "cancel": "Abbrechen",
+      "saving": "Speichert...",
+      "save": "Speichern",
+      "create": "Erstellen"
+    }
+  },
+  "statisticsPage": {
+    "loading": "Lade Statistiken...",
+    "errorLoading": "Statistiken konnten nicht geladen werden.",
+    "noDataAvailable": "Keine Daten verfügbar",
+    "chart": {
+      "packageCount": "Anzahl Pakete",
+      "weightDistributionTitle": "Gewichtsverteilung (Abweichungshistogramm)",
+      "weightDistributionDesc": "Häufigkeit der Gewichtsabweichungen vom jeweiligen Zielgewicht"
+    },
+    "header": {
+      "title": "Produktions-Statistiken",
+      "descAll": "Umfassende Analyse der aktuellen Schicht",
+      "descProcess": "Detaillierte Analyse des ausgewählten Prozesses",
+      "descProduct": "Detaillierte Analyse des ausgewählten Produkts",
+      "allProducts": "Alle Produkte",
+      "allProcesses": "Alle Prozesse",
+      "liveData": "Live Daten"
+    },
+    "emptyState": {
+      "title": "Keine Produktionsdaten",
+      "desc": "Für diese Filter-Auswahl existieren aktuell keine Produktionsdaten."
+    },
+    "kpi": {
+      "oee": "{{value}}% OEE",
+      "producedUnits": "Produzierte Einheiten",
+      "giveaway": "Produkt Giveaway",
+      "giveawayPerPkg": "+{{value}}g / Pkg",
+      "targetWeight": "Ziel: {{value}}g",
+      "averageWeight": "Durchschnittsgewicht",
+      "deadlocks": "{{value}} Deadlocks",
+      "currentThroughput": "Aktueller Durchsatz",
+      "averageThroughput": "Durchschnittlicher Durchsatz"
+    }
+  },
+ "productCatalog": {
+    "title": "Produktkatalog",
+    "subtitle": "Wählen Sie ein Produkt zum Wiegen aus",
+    "newProduct": "Neues Produkt",
+    "searchPlaceholder": "Produkt suchen...",
+    "allCategories": "Alle",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "restore": "Wiederherstellen",
+    "deactivated": "DEAKTIVIERT",
+    "select": "Auswählen",
+    "activeProduct": "✓ Aktives Produkt",
+    "targetWeight": "Zielgewicht",
+    "tolerance": "Toleranz",
+    "noProductsFound": "Keine Produkte gefunden",
+    "searchHint": "Versuchen Sie eine andere Suche oder Kategorie",
+    "productCount": "{{filtered}} von {{total}} Produkt(en)",
+    "modal": {
+      "editTitle": "Produkt bearbeiten",
+      "newTitle": "Neues Produkt",
+      "name": "Produktname",
+      "namePlaceholder": "z.B. Kaffee Bohnen",
+      "category": "Kategorie",
+      "categoryPlaceholder": "z.B. Kaffee",
+      "weight": "Zielgewicht (g)",
+      "toleranceLabel": "Toleranz (±g)",
+      "icon": "Icon (Emoji)",
+      "color": "Farbe",
+      "description": "Beschreibung",
+      "descriptionPlaceholder": "z.B. Premium Arabica Kaffeebohnen",
+      "preview": "Vorschau",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "create": "Erstellen"
+    }
+  }
+}

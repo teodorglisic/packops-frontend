@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BarChart3, TrendingDown, Target, AlertTriangle, PackageCheck, Activity, Clock } from 'lucide-react';
 import api from '../api';
 
@@ -40,13 +41,17 @@ interface StatsData {
 }
 
 export function StatisticsPage() {
+  const { t, i18n } = useTranslation();
+  
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<StatsData | null>(null);
   const [error, setError] = useState('');
   
-  // Author: David M. (Product Filter & Deviation Logic)
   const [selectedFilterType, setSelectedFilterType] = useState<'all' | 'process' | 'product'>('all');
   const [selectedFilterId, setSelectedFilterId] = useState<number | 'all'>('all');
+
+  // Dynamic language code for formatting numbers
+  const currentLangCode = i18n.language === 'en' ? 'en-US' : (i18n.language === 'fr' ? 'fr-FR' : 'de-CH');
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -63,7 +68,7 @@ export function StatisticsPage() {
         setError('');
       } catch (err) {
         console.error("Fehler beim Laden der Statistiken:", err);
-        setError("Statistiken konnten nicht geladen werden.");
+        setError(t('statisticsPage.errorLoading'));
       } finally {
         setLoading(false);
       }
@@ -72,14 +77,14 @@ export function StatisticsPage() {
     fetchStats();
     const interval = setInterval(fetchStats, 2000); // Refresh every 2 seconds
     return () => clearInterval(interval);
-  }, [selectedFilterType, selectedFilterId]);
+  }, [selectedFilterType, selectedFilterId, t]);
 
   if (loading && !stats) {
     return (
       <div className="flex items-center justify-center h-full min-h-[calc(100vh)] bg-slate-50">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
-          <p className="text-slate-500 font-medium">Lade Statistiken...</p>
+          <p className="text-slate-500 font-medium">{t('statisticsPage.loading')}</p>
         </div>
       </div>
     );
@@ -90,7 +95,7 @@ export function StatisticsPage() {
       <div className="flex items-center justify-center h-full min-h-[calc(100vh)] bg-slate-50 p-6">
         <div className="bg-red-50 text-red-600 p-4 rounded-xl border border-red-100 flex items-center gap-3">
           <AlertTriangle className="w-5 h-5" />
-          <span className="font-medium">{error || 'Keine Daten verfügbar'}</span>
+          <span className="font-medium">{error || t('statisticsPage.noDataAvailable')}</span>
         </div>
       </div>
     );
@@ -107,7 +112,7 @@ export function StatisticsPage() {
     labels: filteredDistribution.map(d => d.label),
     datasets: [
       {
-        label: 'Anzahl Pakete',
+        label: t('statisticsPage.chart.packageCount'),
         data: filteredDistribution.map(d => d.count),
         backgroundColor: filteredDistribution.map(d => 
           d.isTarget ? 'rgba(16, 185, 129, 0.8)' : 'rgba(99, 102, 241, 0.8)'
@@ -167,11 +172,11 @@ export function StatisticsPage() {
         
         <div className="flex justify-between items-end mb-2">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-1">Produktions-Statistiken</h1>
+            <h1 className="text-2xl font-bold text-slate-900 mb-1">{t('statisticsPage.header.title')}</h1>
             <p className="text-sm text-slate-500">
-              {selectedFilterType === 'all' && 'Umfassende Analyse der aktuellen Schicht'}
-              {selectedFilterType === 'process' && 'Detaillierte Analyse des ausgewählten Prozesses'}
-              {selectedFilterType === 'product' && 'Detaillierte Analyse des ausgewählten Produkts'}
+              {selectedFilterType === 'all' && t('statisticsPage.header.descAll')}
+              {selectedFilterType === 'process' && t('statisticsPage.header.descProcess')}
+              {selectedFilterType === 'product' && t('statisticsPage.header.descProduct')}
             </p>
           </div>
           <div className="flex flex-col md:flex-row items-end md:items-center gap-4">
@@ -190,7 +195,7 @@ export function StatisticsPage() {
                 }
               }}
             >
-              <option value="all">Alle Produkte</option>
+              <option value="all">{t('statisticsPage.header.allProducts')}</option>
               {stats.availableProducts?.map(p => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
@@ -210,7 +215,7 @@ export function StatisticsPage() {
                 }
               }}
             >
-              <option value="all">Alle Prozesse</option>
+              <option value="all">{t('statisticsPage.header.allProcesses')}</option>
               {stats.availableProcesses?.map(p => (
                 <option key={p.id} value={p.id}>{p.label}</option>
               ))}
@@ -218,7 +223,7 @@ export function StatisticsPage() {
 
             <div className="flex items-center gap-2 text-sm font-medium text-slate-500 bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-sm">
               <Clock className="w-4 h-4" />
-              Live Daten
+              {t('statisticsPage.header.liveData')}
             </div>
           </div>
         </div>
@@ -227,8 +232,8 @@ export function StatisticsPage() {
           <div className="flex items-center justify-center min-h-[500px] bg-slate-50/50 rounded-2xl border border-slate-100 p-6">
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center max-w-md">
               <Activity className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-slate-700">Keine Produktionsdaten</h3>
-              <p className="text-slate-500 mt-2 text-sm">Für diese Filter-Auswahl existieren aktuell keine Produktionsdaten.</p>
+              <h3 className="text-lg font-bold text-slate-700">{t('statisticsPage.emptyState.title')}</h3>
+              <p className="text-slate-500 mt-2 text-sm">{t('statisticsPage.emptyState.desc')}</p>
             </div>
           </div>
         ) : (
@@ -242,10 +247,10 @@ export function StatisticsPage() {
                     <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center">
                       <PackageCheck className="w-5 h-5" />
                     </div>
-                    <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-100">{stats.yieldPercent}% OEE</span>
+                    <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-100">{t('statisticsPage.kpi.oee', { value: stats.yieldPercent })}</span>
                   </div>
-                  <h3 className="text-slate-500 text-sm font-medium mb-1">Produzierte Einheiten</h3>
-                  <div className="text-3xl font-bold text-slate-900 font-mono">{stats.totalPackages.toLocaleString('de-CH')}</div>
+                  <h3 className="text-slate-500 text-sm font-medium mb-1">{t('statisticsPage.kpi.producedUnits')}</h3>
+                  <div className="text-3xl font-bold text-slate-900 font-mono">{stats.totalPackages.toLocaleString(currentLangCode)}</div>
                 </div>
               </div>
 
@@ -256,9 +261,9 @@ export function StatisticsPage() {
                     <div className="w-10 h-10 bg-rose-100 text-rose-600 rounded-xl flex items-center justify-center">
                       <TrendingDown className="w-5 h-5" />
                     </div>
-                    <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded-md border border-rose-100">+{stats.averageGiveaway}g / Pkg</span>
+                    <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded-md border border-rose-100">{t('statisticsPage.kpi.giveawayPerPkg', { value: stats.averageGiveaway })}</span>
                   </div>
-                  <h3 className="text-slate-500 text-sm font-medium mb-1">Produkt Giveaway</h3>
+                  <h3 className="text-slate-500 text-sm font-medium mb-1">{t('statisticsPage.kpi.giveaway')}</h3>
                   <div className="text-3xl font-bold text-slate-900 font-mono">{totalGiveawayKg} <span className="text-lg text-slate-500 font-sans">kg</span></div>
                 </div>
               </div>
@@ -270,9 +275,9 @@ export function StatisticsPage() {
                     <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center">
                       <Target className="w-5 h-5" />
                     </div>
-                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md border border-indigo-100">Ziel: {stats.targetWeight}g</span>
+                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md border border-indigo-100">{t('statisticsPage.kpi.targetWeight', { value: stats.targetWeight })}</span>
                   </div>
-                  <h3 className="text-slate-500 text-sm font-medium mb-1">Durchschnittsgewicht</h3>
+                  <h3 className="text-slate-500 text-sm font-medium mb-1">{t('statisticsPage.kpi.averageWeight')}</h3>
                   <div className="text-3xl font-bold text-slate-900 font-mono">{stats.averageWeight} <span className="text-lg text-slate-500 font-sans">g</span></div>
                 </div>
               </div>
@@ -286,12 +291,12 @@ export function StatisticsPage() {
                     </div>
                     {stats.deadlocksDetected > 0 && (
                       <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md border border-amber-100 flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3" /> {stats.deadlocksDetected} Deadlocks
+                        <AlertTriangle className="w-3 h-3" /> {t('statisticsPage.kpi.deadlocks', { value: stats.deadlocksDetected })}
                       </span>
                     )}
                   </div>
                   <h3 className="text-slate-500 text-sm font-medium mb-1">
-                    {selectedFilterType === 'process' && selectedFilterId !== 'all' ? 'Aktueller Durchsatz' : 'Durchschnittlicher Durchsatz'}
+                    {selectedFilterType === 'process' && selectedFilterId !== 'all' ? t('statisticsPage.kpi.currentThroughput') : t('statisticsPage.kpi.averageThroughput')}
                   </h3>
                   <div className="text-3xl font-bold text-slate-900 font-mono">{stats.packagesPerMinute} <span className="text-lg text-slate-500 font-sans">PPM</span></div>
                 </div>
@@ -305,9 +310,9 @@ export function StatisticsPage() {
                   <div>
                     <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                       <BarChart3 className="w-5 h-5 text-indigo-600" />
-                      Gewichtsverteilung (Abweichungshistogramm)
+                      {t('statisticsPage.chart.weightDistributionTitle')}
                     </h2>
-                    <p className="text-sm text-slate-500 mt-1">Häufigkeit der Gewichtsabweichungen vom jeweiligen Zielgewicht</p>
+                    <p className="text-sm text-slate-500 mt-1">{t('statisticsPage.chart.weightDistributionDesc')}</p>
                   </div>
                 </div>
 

@@ -1,0 +1,290 @@
+{
+  "app": {
+    "offline": {
+      "title": "Connection Lost",
+      "message": "We have lost the connection to the backend server. Please check your network connection. The page will reload automatically once the server is reachable again."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Configure your weighing machine",
+    "messages": {
+      "success": "Settings saved successfully",
+      "error": "Error saving settings"
+    },
+    "targetWeight": {
+      "title": "Target Weight",
+      "weight": "Weight (grams)",
+      "quickSelect": "Quick Select",
+      "presets": "Presets"
+    },
+    "tolerance": {
+      "title": "Tolerance Range",
+      "deviation": "Deviation (±g)",
+      "options": {
+        "veryExact": "±1g (Very accurate)",
+        "exact": "±2g (Accurate)",
+        "standard": "±5g (Standard)",
+        "tolerant": "±10g (Tolerant)"
+      },
+      "recommended": "Recommended:",
+      "acceptedRange": "Accepted Range:"
+    },
+    "speed": {
+      "title": "Speed",
+      "levels": {
+        "slow": "Slow",
+        "slowDesc": "30-50 portions/min",
+        "medium": "Medium",
+        "mediumDesc": "50-80 portions/min",
+        "fast": "Fast",
+        "fastDesc": "80-120 portions/min"
+      }
+    },
+    "maxPortions": {
+      "title": "Maximum Portions",
+      "label": "Maximum number of portions",
+      "hint": "Note:",
+      "hintText": "Machine stops after this number of portions"
+    },
+    "maxAttempts": {
+      "title": "Max. Attempts",
+      "label": "Maximum attempts per portion"
+    },
+    "language": {
+      "title": "Language"
+    },
+    "buttons": {
+      "reset": "Reset",
+      "save": "Save Settings"
+    }
+  },
+  "weighingMachine": {
+    "tabs": {
+      "home": "Home",
+      "products": "Products",
+      "statistics": "Statistics",
+      "users": "Users",
+      "account": "Account"
+    },
+    "messages": {
+      "machineStarted": "Machine started",
+      "startError": "Error starting: ",
+      "checkParameters": "Please check parameters.",
+      "unknownError": "Unknown error",
+      "machineStopped": "Machine stopped manually",
+      "stopError": "Error stopping the machine",
+      "noPermission": "No permission to start.",
+      "invalidParameters": "Please set valid parameters.",
+      "adminStopOnly": "Only administrators or the process starter can stop the machine."
+    },
+    "dashboard": {
+      "currentProgram": "Current Program",
+      "manualConfig": "Manually configured",
+      "deselectProduct": "Deselect product",
+      "progress": "Production Progress",
+      "yield": "Quality Yield",
+      "deadlocks": "Resolved Deadlocks"
+    },
+    "liveView": {
+      "title": "Live Bucket View",
+      "systemActive": "System Active",
+      "systemStopped": "System Stopped",
+      "channel": "Channel"
+    },
+    "parameters": {
+      "title": "Process Parameters",
+      "productLock": "Weight and tolerance are dictated by the product <strong>{{name}}</strong>.",
+      "weight": "Weight (g)",
+      "tolerance": "Tolerance (±g)",
+      "targetAmount": "Target Amount",
+      "maxAttempts": "Max Attempts"
+    },
+    "buttons": {
+      "start": "Start Production",
+      "stop": "Stop Machine"
+    },
+    "logs": {
+      "title": "Event Log",
+      "empty": "No messages available"
+    }
+  },
+  "accountPage": {
+    "logout": "Log out",
+    "messages": {
+      "fillAllFields": "All fields must be filled",
+      "passwordsNotMatch": "Passwords do not match",
+      "passwordLength": "New password must be at least 8 characters long",
+      "passwordSuccess": "Password successfully updated!",
+      "wrongPasswordOrPermission": "Current password is wrong or you don't have permission",
+      "passwordUpdateFailed": "Password could not be updated"
+    },
+    "roles": {
+      "admin": {
+        "label": "Administrator",
+        "permissions": [
+          "Full access to all system areas",
+          "User management (Create, Edit, Delete)",
+          "Change global system settings",
+          "Adjust production and mixing rules",
+          "Machine control and monitoring"
+        ]
+      },
+      "operator": {
+        "label": "Operator",
+        "permissions": [
+          "Start and stop machine",
+          "Change active product for production",
+          "Adjust machine parameters (Tolerance, Speed)",
+          "View production statistics"
+        ]
+      },
+      "viewer": {
+        "label": "Viewer",
+        "permissions": [
+          "Read access to dashboard",
+          "View production statistics",
+          "No permission to start the machine",
+          "No permission to change parameters"
+        ]
+      }
+    },
+    "permissionsTitle": "Your Permissions",
+    "accountDetailsTitle": "Account Details",
+    "createdAt": "Created at",
+    "lastLogin": "Last Login",
+    "justNow": "Just now",
+    "passwordSection": {
+      "title": "Change Password",
+      "subtitle": "Protect your account with a secure password",
+      "currentPassword": "Current Password",
+      "newPassword": "New Password",
+      "confirmPassword": "Confirm Password",
+      "placeholder": "••••••••",
+      "updating": "Updating...",
+      "save": "Save Password"
+    }
+  },
+  "userManagement": {
+    "title": "User Management",
+    "subtitle": "Manage users and their access rights",
+    "newUser": "New User",
+    "searchPlaceholder": "Search users...",
+    "table": {
+      "user": "User",
+      "email": "Email",
+      "language": "Language",
+      "role": "Role",
+      "lastLogin": "Last Login",
+      "actions": "Actions",
+      "never": "Never"
+    },
+    "actions": {
+      "edit": "Edit",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "deactivate": "Deactivate",
+      "activate": "Activate"
+    },
+    "empty": "No users found",
+    "userCount": "{{filtered}} of {{total}} user(s)",
+    "modal": {
+      "editTitle": "Edit User",
+      "newTitle": "New User",
+      "name": "Name",
+      "namePlaceholder": "John Doe",
+      "email": "Email",
+      "emailPlaceholder": "john.doe@example.com",
+      "emailError": "Please enter a valid email address",
+      "newPasswordOptional": "New password (optional)",
+      "password": "Password",
+      "passwordPlaceholder": "••••••••",
+      "preferredLanguage": "Preferred Language",
+      "languages": {
+        "de": "Deutsch",
+        "en": "English",
+        "fr": "Français"
+      },
+      "role": "Role",
+      "roles": {
+        "adminDesc": "Full access to all functions",
+        "operatorDesc": "Operation and settings",
+        "viewerDesc": "View only, no changes"
+      },
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "save": "Save",
+      "create": "Create"
+    }
+  },
+  "statisticsPage": {
+    "loading": "Loading statistics...",
+    "errorLoading": "Could not load statistics.",
+    "noDataAvailable": "No data available",
+    "chart": {
+      "packageCount": "Number of packages",
+      "weightDistributionTitle": "Weight Distribution (Deviation Histogram)",
+      "weightDistributionDesc": "Frequency of weight deviations from the respective target weight"
+    },
+    "header": {
+      "title": "Production Statistics",
+      "descAll": "Comprehensive analysis of the current shift",
+      "descProcess": "Detailed analysis of the selected process",
+      "descProduct": "Detailed analysis of the selected product",
+      "allProducts": "All Products",
+      "allProcesses": "All Processes",
+      "liveData": "Live Data"
+    },
+    "emptyState": {
+      "title": "No Production Data",
+      "desc": "There is currently no production data for this filter selection."
+    },
+    "kpi": {
+      "oee": "{{value}}% OEE",
+      "producedUnits": "Produced Units",
+      "giveaway": "Product Giveaway",
+      "giveawayPerPkg": "+{{value}}g / Pkg",
+      "targetWeight": "Target: {{value}}g",
+      "averageWeight": "Average Weight",
+      "deadlocks": "{{value}} Deadlocks",
+      "currentThroughput": "Current Throughput",
+      "averageThroughput": "Average Throughput"
+    }
+  },
+  "productCatalog": {
+    "title": "Product Catalog",
+    "subtitle": "Select a product to weigh",
+    "newProduct": "New Product",
+    "searchPlaceholder": "Search products...",
+    "allCategories": "All",
+    "edit": "Edit",
+    "delete": "Delete",
+    "restore": "Restore",
+    "deactivated": "DEACTIVATED",
+    "select": "Select",
+    "activeProduct": "✓ Active Product",
+    "targetWeight": "Target Weight",
+    "tolerance": "Tolerance",
+    "noProductsFound": "No products found",
+    "searchHint": "Try a different search or category",
+    "productCount": "{{filtered}} of {{total}} product(s)",
+    "modal": {
+      "editTitle": "Edit Product",
+      "newTitle": "New Product",
+      "name": "Product Name",
+      "namePlaceholder": "e.g. Coffee Beans",
+      "category": "Category",
+      "categoryPlaceholder": "e.g. Coffee",
+      "weight": "Target Weight (g)",
+      "toleranceLabel": "Tolerance (±g)",
+      "icon": "Icon (Emoji)",
+      "color": "Color",
+      "description": "Description",
+      "descriptionPlaceholder": "e.g. Premium Arabica coffee beans",
+      "preview": "Preview",
+      "cancel": "Cancel",
+      "save": "Save",
+      "create": "Create"
+    }
+  }
+}

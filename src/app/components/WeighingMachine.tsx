@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Home, User, BarChart3, Play, Square, Target, Scale, Users, Package, Shuffle, AlertTriangle, Activity, ListOrdered, ArrowDown, Check, Info, Sliders, Lock, X } from 'lucide-react';
 import { AccountPage } from './AccountPage';
 import { StatisticsPage } from './StatisticsPage';
@@ -98,6 +99,8 @@ const BucketView = ({
 };
 
 export default function WeighingMachine({ loginData, userData, users, products, setProducts }: { loginData: any; userData: any; users: User[]; products: Product[]; setProducts: (products: Product[]) => void }) {
+  const { t } = useTranslation();
+  
   const [isRunning, setIsRunning] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('home');
   
@@ -175,14 +178,18 @@ export default function WeighingMachine({ loginData, userData, users, products, 
           if (response.status === 200) {
             setIsRunning(true);
             setProcess(response.data);
-            setMessageLog([{ time: new Date().toLocaleTimeString(), msg: 'Maschine gestartet' }]);
+            setMessageLog([{ time: new Date().toLocaleTimeString(), msg: t('weighingMachine.messages.machineStarted') }]);
             setRecentPackages([]);
             fetchStatus(response.data.processId);
           }
         })
         .catch(error => {
           const errorMsg = error.response?.data || "";
-          setErrorMessage('Fehler beim Starten: ' + (errorMsg.includes("configuration") ? "Bitte Parameter prüfen." : errorMsg || "Unbekannter Fehler"));
+          const specificError = errorMsg.includes("configuration") 
+            ? t('weighingMachine.messages.checkParameters') 
+            : (errorMsg || t('weighingMachine.messages.unknownError'));
+            
+          setErrorMessage(t('weighingMachine.messages.startError') + specificError);
           setTimeout(() => setErrorMessage(''), 5000);
         });
     } else {
@@ -195,11 +202,11 @@ export default function WeighingMachine({ loginData, userData, users, products, 
             setIsRunning(false);
             setProcess(null);
             setStatusData(prev => prev ? { ...prev, status: "STOPPED" } : null);
-            addLogMessage('Maschine manuell gestoppt');
+            addLogMessage(t('weighingMachine.messages.machineStopped'));
           }
         })
         .catch(error => {
-          setErrorMessage('Fehler beim Stoppen der Maschine');
+          setErrorMessage(t('weighingMachine.messages.stopError'));
           setTimeout(() => setErrorMessage(''), 5000);
         });
     }
@@ -297,14 +304,13 @@ export default function WeighingMachine({ loginData, userData, users, products, 
   const isStopDisabled = isRunning && !canStop;
 
   const tabs = [
-    { id: 'home' as TabType, icon: Home, label: 'Home' },
-    ...(!isViewer ? [{ id: 'products' as TabType, icon: Package, label: 'Produkte' }] : []),
-    { id: 'statistics' as TabType, icon: BarChart3, label: 'Statistiken' },
-    ...(userRole === 'ADMIN' ? [{ id: 'usermanagement' as TabType, icon: Users, label: 'Benutzer' }] : []),
-    { id: 'account' as TabType, icon: User, label: 'Account' }
+    { id: 'home' as TabType, icon: Home, label: t('weighingMachine.tabs.home') },
+    ...(!isViewer ? [{ id: 'products' as TabType, icon: Package, label: t('weighingMachine.tabs.products') }] : []),
+    { id: 'statistics' as TabType, icon: BarChart3, label: t('weighingMachine.tabs.statistics') },
+    ...(userRole === 'ADMIN' ? [{ id: 'usermanagement' as TabType, icon: Users, label: t('weighingMachine.tabs.users') }] : []),
+    { id: 'account' as TabType, icon: User, label: t('weighingMachine.tabs.account') }
   ];
   
-
   // Infinity calculation logic
   const currentMaxUnits = statusData ? statusData.maxUnits : maxPortions;
   const isInfinite = currentMaxUnits === 0;
@@ -361,19 +367,19 @@ export default function WeighingMachine({ loginData, userData, users, products, 
               <div className="absolute top-0 right-0 p-4 opacity-20">
                 <Target className="w-24 h-24" />
               </div>
-              <div className="text-white/80 text-sm font-medium mb-1 z-10">Aktuelles Programm</div>
+              <div className="text-white/80 text-sm font-medium mb-1 z-10">{t('weighingMachine.dashboard.currentProgram')}</div>
               <div className="text-4xl font-mono font-bold z-10">{targetWeight > 0 ? `${targetWeight}g` : '--'}</div>
               <div className="flex items-center gap-4 mt-4 z-10">
                 <div className="flex items-center gap-1 bg-white/20 px-2 py-1 rounded text-xs">
                   <Scale className="w-3 h-3" /> ±{tolerance}g
                 </div>
                 <div className="flex items-center gap-1 bg-white/20 px-2 py-1 rounded text-xs">
-                  <Package className="w-3 h-3" /> {hasProduct ? selectedProductName : 'Manuell konfiguriert'}
+                  <Package className="w-3 h-3" /> {hasProduct ? selectedProductName : t('weighingMachine.dashboard.manualConfig')}
                   {hasProduct && !isRunning && (
                     <button 
                       onClick={handleDeselectProduct} 
                       className="ml-1 opacity-70 hover:opacity-100 hover:text-red-200 transition-opacity"
-                      title="Produkt abwählen"
+                      title={t('weighingMachine.dashboard.deselectProduct')}
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -384,7 +390,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
 
             <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-6 flex items-center justify-between">
               <div>
-                <div className="text-slate-500 text-sm font-medium mb-1">Produktionsfortschritt</div>
+                <div className="text-slate-500 text-sm font-medium mb-1">{t('weighingMachine.dashboard.progress')}</div>
                 <div className="text-3xl font-bold text-slate-800 font-mono">
                   {statusData?.unitsPacked || 0} <span className="text-lg text-slate-400">/ {displayMaxUnits}</span>
                 </div>
@@ -408,14 +414,14 @@ export default function WeighingMachine({ loginData, userData, users, products, 
             <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-6 flex flex-col justify-between">
               <div className="flex justify-between items-start">
                 <div>
-                  <div className="text-slate-500 text-sm font-medium mb-1">Qualitätsausbeute</div>
+                  <div className="text-slate-500 text-sm font-medium mb-1">{t('weighingMachine.dashboard.yield')}</div>
                   <div className="text-2xl font-bold text-emerald-600 font-mono">{yieldPercent}%</div>
                 </div>
                 <Activity className="w-8 h-8 text-emerald-100" />
               </div>
               <div className="flex justify-between items-end mt-4 pt-4 border-t border-slate-100">
                 <div>
-                  <div className="text-slate-500 text-xs font-medium">Behobene Deadlocks</div>
+                  <div className="text-slate-500 text-xs font-medium">{t('weighingMachine.dashboard.deadlocks')}</div>
                   <div className="text-lg font-bold text-slate-800 font-mono">{statusData?.deadlocksDetected || 0}</div>
                 </div>
                 {statusData?.deadlocksDetected && statusData.deadlocksDetected > 0 ? (
@@ -430,22 +436,21 @@ export default function WeighingMachine({ loginData, userData, users, products, 
               <div className="flex justify-between items-center mb-6">
                 <div className="text-slate-700 font-bold text-lg flex items-center gap-2">
                   <ArrowDown className="w-5 h-5 text-indigo-500" />
-                  Live-Ansicht der Schalen
+                  {t('weighingMachine.liveView.title')}
                 </div>
                 <div className="flex items-center gap-2">
                   <div className={`w-3 h-3 rounded-full ${isRunning ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
                   <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    {isRunning ? 'System Aktiv' : 'System Gestoppt'}
+                    {isRunning ? t('weighingMachine.liveView.systemActive') : t('weighingMachine.liveView.systemStopped')}
                   </span>
                 </div>
               </div>
 
-              {/* Updated Section: Replaced horizontal scrolling with flex-wrap */}
               <div className="w-full bg-slate-50 rounded-xl border border-slate-100 p-4">
                 <div className="flex flex-wrap justify-center gap-3 pb-2">
                   {[0, 1, 2, 3, 4, 5, 6, 7].map((channelIndex) => (
                     <div key={channelIndex} className="flex flex-col items-center gap-1.5 p-2 bg-white rounded-lg shadow-sm border border-slate-100">
-                      <div className="text-[10px] font-bold text-slate-400 mb-1">Kanal {channelIndex + 1}</div>
+                      <div className="text-[10px] font-bold text-slate-400 mb-1">{t('weighingMachine.liveView.channel')} {channelIndex + 1}</div>
                       
                       <BucketView 
                         type="buffer" 
@@ -481,7 +486,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                 <div className="text-slate-700 font-semibold flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <Sliders className="w-5 h-5 text-indigo-500" />
-                    Prozess-Parameter
+                    {t('weighingMachine.parameters.title')}
                   </div>
                 </div>
 
@@ -489,7 +494,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                   <div className="mb-4 flex items-start justify-between gap-2 bg-indigo-50/50 text-indigo-600 px-3 py-2.5 rounded-lg border border-indigo-100 text-xs leading-relaxed">
                     <div className="flex items-start gap-2">
                       <Lock className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span>Gewicht und Toleranz werden durch das Produkt <strong>{selectedProductName}</strong> vorgegeben.</span>
+                      <span dangerouslySetInnerHTML={{ __html: t('weighingMachine.parameters.productLock', { name: selectedProductName }) }}></span>
                     </div>
                     {!isRunning && (
                       <button 
@@ -505,7 +510,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
-                      Gewicht (g) {hasProduct && <Lock className="w-3 h-3 text-indigo-400" />}
+                      {t('weighingMachine.parameters.weight')} {hasProduct && <Lock className="w-3 h-3 text-indigo-400" />}
                     </label>
                     <input
                       type="number"
@@ -520,7 +525,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
-                      Toleranz (±g) {hasProduct && <Lock className="w-3 h-3 text-indigo-400" />}
+                      {t('weighingMachine.parameters.tolerance')} {hasProduct && <Lock className="w-3 h-3 text-indigo-400" />}
                     </label>
                     <input
                       type="number"
@@ -534,7 +539,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Ziel-Menge</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">{t('weighingMachine.parameters.targetAmount')}</label>
                     <input
                       type="number"
                       value={maxPortions}
@@ -547,7 +552,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Max Versuche</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">{t('weighingMachine.parameters.maxAttempts')}</label>
                     <input
                       type="number"
                       value={maxAttempts}
@@ -567,7 +572,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                 {isStopDisabled && isRunning && (
                   <div className="flex items-center gap-2 mb-4 text-xs font-medium text-amber-600 bg-amber-50 px-3 py-2 rounded-lg border border-amber-200 w-full justify-center text-center">
                     <Info className="w-4 h-4 shrink-0" />
-                    <span>Nur Administratoren oder der Starter des Prozesses können die Maschine stoppen.</span>
+                    <span>{t('weighingMachine.messages.adminStopOnly')}</span>
                   </div>
                 )}
 
@@ -585,9 +590,9 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                   }`}
                 >
                   {isRunning ? (
-                    <><Square className="w-6 h-6 fill-current" /> Maschine Stoppen</>
+                    <><Square className="w-6 h-6 fill-current" /> {t('weighingMachine.buttons.stop')}</>
                   ) : (
-                    <><Play className="w-6 h-6 fill-current" /> Produktion Starten</>
+                    <><Play className="w-6 h-6 fill-current" /> {t('weighingMachine.buttons.start')}</>
                   )}
                 </button>
 
@@ -596,8 +601,8 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                     <Info className="w-4 h-4 shrink-0" />
                     <span>
                       {!hasPermission 
-                        ? 'Keine Berechtigung zum Starten.' 
-                        : 'Bitte gültige Parameter einstellen.'}
+                        ? t('weighingMachine.messages.noPermission') 
+                        : t('weighingMachine.messages.invalidParameters')}
                     </span>
                   </div>
                 )}
@@ -606,11 +611,11 @@ export default function WeighingMachine({ loginData, userData, users, products, 
               <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-5 flex-1 flex flex-col max-h-[300px]">
                 <div className="text-slate-700 font-semibold flex items-center gap-2 mb-3">
                   <ListOrdered className="w-5 h-5 text-indigo-500" />
-                  Ereignisprotokoll
+                  {t('weighingMachine.logs.title')}
                 </div>
                 <div className="overflow-y-auto pr-2 space-y-2 flex-1">
                   {messageLog.length === 0 ? (
-                    <div className="text-slate-400 text-sm text-center mt-4">Keine Meldungen vorhanden</div>
+                    <div className="text-slate-400 text-sm text-center mt-4">{t('weighingMachine.logs.empty')}</div>
                   ) : (
                     messageLog.map((log, index) => (
                       <div key={index} className="flex gap-2 text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100">

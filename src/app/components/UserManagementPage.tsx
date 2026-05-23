@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Users, Plus, Edit2, Trash2, X, Shield, Eye, Settings as SettingsIcon, Search, Loader, Globe, CheckCircle } from 'lucide-react';
 import api from '../api';
 
@@ -16,6 +17,7 @@ interface User {
 }
 
 export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
+  const { t } = useTranslation();
   const [users, setUsers] = useState<User[]>(initialUsers);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -75,7 +77,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
     e.preventDefault();
     
     if (!isValidEmail(formData.email)) {
-      setEmailError('Bitte geben Sie eine gültige E-Mail-Adresse ein');
+      setEmailError(t('userManagement.modal.emailError'));
       return;
     }
     setEmailError('');
@@ -169,6 +171,8 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
     user.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  console.log(t('userManagement.title'))
+
   return (
     <div className="min-h-[calc(100vh)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       <div className="max-w-7xl mx-auto">
@@ -180,8 +184,8 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                 <Users className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">Benutzerverwaltung</h1>
-                <p className="text-sm text-slate-500">Verwalten Sie Benutzer und deren Zugriffsrechte</p>
+                <h1 className="text-2xl font-bold text-slate-900">{t('userManagement.title')}</h1>
+                <p className="text-sm text-slate-500">{t('userManagement.subtitle')}</p>
               </div>
             </div>
             <button
@@ -189,7 +193,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
               className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
             >
               <Plus className="w-5 h-5" />
-              Neuer Benutzer
+              {t('userManagement.newUser')}
             </button>
           </div>
         </div>
@@ -200,7 +204,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
               type="text"
-              placeholder="Benutzer suchen..."
+              placeholder={t('userManagement.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-white border border-indigo-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
@@ -214,12 +218,12 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
             <table className="w-full">
               <thead className="bg-gradient-to-r from-indigo-50 to-blue-50 border-b border-indigo-100">
                 <tr>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">Benutzer</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">E-Mail</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">Sprache</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">Rolle</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">Letzter Login</th>
-                  <th className="px-6 py-4 text-right text-xs font-semibold text-slate-700 uppercase tracking-wider">Aktionen</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">{t('userManagement.table.user')}</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">{t('userManagement.table.email')}</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">{t('userManagement.table.language')}</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">{t('userManagement.table.role')}</th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">{t('userManagement.table.lastLogin')}</th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold text-slate-700 uppercase tracking-wider">{t('userManagement.table.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -253,14 +257,14 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                       </div>
                     </td>
                     <td className={`px-6 py-4 whitespace-nowrap text-sm text-slate-600 ${user.active === false ? 'opacity-50 grayscale' : ''}`}>
-                      {user.lastLogin || 'Noch nie'}
+                      {user.lastLogin || t('userManagement.table.never')}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openModal(user)}
                           className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                          title="Bearbeiten"
+                          title={t('userManagement.actions.edit')}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
@@ -272,20 +276,20 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                                 onClick={() => handleToggleStatus(user.userId!)}
                                 className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
                               >
-                                Bestätigen
+                                {t('userManagement.actions.confirm')}
                               </button>
                               <button
                                 onClick={() => setDeleteConfirmId(null)}
                                 className="px-2 py-1 text-xs bg-slate-200 text-slate-700 rounded hover:bg-slate-300 transition-colors"
                               >
-                                Abbrechen
+                                {t('userManagement.actions.cancel')}
                               </button>
                             </div>
                           ) : (
                             <button
                               onClick={() => setDeleteConfirmId(user.userId!)}
                               className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                              title="Deaktivieren"
+                              title={t('userManagement.actions.deactivate')}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -294,7 +298,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                           <button
                             onClick={() => handleToggleStatus(user.userId!)}
                             className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                            title="Aktivieren"
+                            title={t('userManagement.actions.activate')}
                           >
                             <CheckCircle className="w-4 h-4" />
                           </button>
@@ -310,14 +314,14 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
           {filteredUsers.length === 0 && (
             <div className="text-center py-12">
               <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-              <p className="text-slate-500">Keine Benutzer gefunden</p>
+              <p className="text-slate-500">{t('userManagement.empty')}</p>
             </div>
           )}
         </div>
 
         {/* User Count */}
         <div className="mt-4 text-sm text-slate-500 text-right">
-          {filteredUsers.length} von {users.length} Benutzer{users.length !== 1 ? 'n' : ''}
+          {t('userManagement.userCount', { filtered: filteredUsers.length, total: users.length })}
         </div>
       </div>
 
@@ -333,7 +337,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                   {editingUser ? <Edit2 className="w-5 h-5 text-white" /> : <Plus className="w-5 h-5 text-white" />}
                 </div>
                 <h2 className="text-xl font-bold text-slate-900">
-                  {editingUser ? 'Benutzer bearbeiten' : 'Neuer Benutzer'}
+                  {editingUser ? t('userManagement.modal.editTitle') : t('userManagement.modal.newTitle')}
                 </h2>
               </div>
               <button
@@ -348,7 +352,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
             <div className="p-6 overflow-y-auto">
               <form id="user-form" onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">Name</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">{t('userManagement.modal.name')}</label>
                   <input
                     type="text"
                     required
@@ -356,12 +360,12 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     disabled={isLoading}
                     className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    placeholder="Max Müller"
+                    placeholder={t('userManagement.modal.namePlaceholder')}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">E-Mail</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">{t('userManagement.modal.email')}</label>
                   <input
                     type="email"
                     required
@@ -374,14 +378,14 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                     className={`w-full px-4 py-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
                       emailError ? 'border-red-300 focus:ring-red-500' : 'border-slate-300 focus:ring-indigo-500'
                     } disabled:bg-slate-100 disabled:cursor-not-allowed`}
-                    placeholder="max.mueller@example.com"
+                    placeholder={t('userManagement.modal.emailPlaceholder')}
                   />
                   {emailError && <p className="text-sm text-red-600 mt-1">{emailError}</p>}
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    {editingUser ? 'Neues Passwort (optional)' : 'Passwort'}
+                    {editingUser ? t('userManagement.modal.newPasswordOptional') : t('userManagement.modal.password')}
                   </label>
                   <input
                     type="password"
@@ -390,20 +394,20 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     disabled={isLoading}
                     className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    placeholder="••••••••"
+                    placeholder={t('userManagement.modal.passwordPlaceholder')}
                   />
                 </div>
 
                 {/* Sprachauswahl */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                    <Globe className="w-4 h-4 text-slate-500" /> Bevorzugte Sprache
+                    <Globe className="w-4 h-4 text-slate-500" /> {t('userManagement.modal.preferredLanguage')}
                   </label>
                   <div className="flex gap-2">
                     {[
-                      { code: 'de', label: 'Deutsch', flag: '🇩🇪' },
-                      { code: 'en', label: 'English', flag: '🇬🇧' },
-                      { code: 'fr', label: 'Français', flag: '🇫🇷' }
+                      { code: 'de', label: t('userManagement.modal.languages.de'), flag: '🇩🇪' },
+                      { code: 'en', label: t('userManagement.modal.languages.en'), flag: '🇬🇧' },
+                      { code: 'fr', label: t('userManagement.modal.languages.fr'), flag: '🇫🇷' }
                     ].map(lang => (
                       <label
                         key={lang.code}
@@ -432,7 +436,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">Rolle</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">{t('userManagement.modal.role')}</label>
                   <div className="space-y-2">
                     {(['Admin', 'Operator', 'Viewer'] as UserRole[]).map((role) => (
                       <label
@@ -457,9 +461,9 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                           <div>
                             <div className="font-semibold text-slate-900">{role}</div>
                             <div className="text-xs text-slate-500">
-                              {role.toUpperCase() === 'ADMIN' && 'Vollzugriff auf alle Funktionen'}
-                              {role.toUpperCase() === 'OPERATOR' && 'Bedienung und Einstellungen'}
-                              {role.toUpperCase() === 'VIEWER' && 'Nur Ansicht, keine Änderungen'}
+                              {role.toUpperCase() === 'ADMIN' && t('userManagement.modal.roles.adminDesc')}
+                              {role.toUpperCase() === 'OPERATOR' && t('userManagement.modal.roles.operatorDesc')}
+                              {role.toUpperCase() === 'VIEWER' && t('userManagement.modal.roles.viewerDesc')}
                             </div>
                           </div>
                         </div>
@@ -479,7 +483,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                   disabled={isLoading}
                   className="flex-1 px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Abbrechen
+                  {t('userManagement.modal.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -490,10 +494,10 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
                   {isLoading ? (
                     <>
                       <Loader className="w-4 h-4 animate-spin" />
-                      <span>Speichert...</span>
+                      <span>{t('userManagement.modal.saving')}</span>
                     </>
                   ) : (
-                    <span>{editingUser ? 'Speichern' : 'Erstellen'}</span>
+                    <span>{editingUser ? t('userManagement.modal.save') : t('userManagement.modal.create')}</span>
                   )}
                 </button>
               </div>

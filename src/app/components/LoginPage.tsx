@@ -6,6 +6,7 @@ import api from '../api';
 
 
 export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn: boolean) => void, setLoginData: (loginData: any) => void }) {
+  sessionStorage.clear()
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -47,6 +48,7 @@ export function LoginPage({ isLoggedIn, setLoginData }: { isLoggedIn: (loggedIn:
         console.log(response.data)
         isLoggedIn(true);
         sessionStorage.setItem('usertoken', response.data.usertoken);
+        sessionStorage.setItem('language', response.data.language);
         setLoginData(() => response.data);
       }
     }).catch(error => {
