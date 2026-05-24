@@ -3,21 +3,21 @@ import { initReactI18next } from 'react-i18next';
 
 import translationDE from './locales/de.json';
 import translationEN from './locales/en.json';
-// import translationFR from './locales/fr.json';
+import translationFR from './locales/fr.json';
 
 
 
 const resources = {
   de: { translation: translationDE },
   en: { translation: translationEN },
-  // fr: { translation: translationFR }
+  fr: { translation: translationFR }
 };
 
 i18n
   .use(initReactI18next)
   .init({
     resources,
-    lng: sessionStorage.getItem('language') || 'en', // Startsprache (wird später vom Backend überschrieben)
+    lng: sessionStorage.getItem('language'),
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false 

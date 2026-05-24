@@ -1,0 +1,301 @@
+{
+  "app": {
+    "offline": {
+      "title": "Connexion Perdue",
+      "message": "La connexion avec le serveur back-end a été perdue. Veuillez vérifier votre connexion réseau. La page se rechargera automatiquement dès que le serveur sera de nouveau joignable."
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "subtitle": "Configurez votre peseuse",
+    "messages": {
+      "success": "Paramètres enregistrés avec succès",
+      "error": "Erreur lors de l'enregistrement des paramètres"
+    },
+    "targetWeight": {
+      "title": "Poids Cible",
+      "weight": "Poids (grammes)",
+      "quickSelect": "Sélection Rapide",
+      "presets": "Préréglages"
+    },
+    "tolerance": {
+      "title": "Plage de Tolérance",
+      "deviation": "Écart (±g)",
+      "options": {
+        "veryExact": "±1g (Très précis)",
+        "exact": "±2g (Précis)",
+        "standard": "±5g (Standard)",
+        "tolerant": "±10g (Tolérant)"
+      },
+      "recommended": "Recommandé:",
+      "acceptedRange": "Plage acceptée:"
+    },
+    "speed": {
+      "title": "Vitesse",
+      "levels": {
+        "slow": "Lente",
+        "slowDesc": "30-50 portions/min",
+        "medium": "Moyenne",
+        "mediumDesc": "50-80 portions/min",
+        "fast": "Rapide",
+        "fastDesc": "80-120 portions/min"
+      }
+    },
+    "maxPortions": {
+      "title": "Portions Maximales",
+      "label": "Nombre maximum de portions",
+      "hint": "Remarque:",
+      "hintText": "La machine s'arrête après ce nombre de portions"
+    },
+    "maxAttempts": {
+      "title": "Tentatives Max.",
+      "label": "Tentatives maximales per portion"
+    },
+    "language": {
+      "title": "Langue"
+    },
+    "buttons": {
+      "reset": "Réinitialiser",
+      "save": "Enregistrer les paramètres"
+    }
+  },
+  "weighingMachine": {
+    "tabs": {
+      "home": "Accueil",
+      "products": "Produits",
+      "statistics": "Statistiques",
+      "users": "Utilisateurs",
+      "account": "Compte"
+    },
+    "messages": {
+      "machineStarted": "Machine démarrée",
+      "startError": "Erreur au démarrage: ",
+      "checkParameters": "Veuillez vérifier les paramètres.",
+      "unknownError": "Erreur inconnue",
+      "machineStopped": "Machine arrêtée manuellement",
+      "stopError": "Erreur lors de l'arrêt de la machine",
+      "noPermission": "Pas de permission pour démarrer.",
+      "invalidParameters": "Veuillez définir des paramètres valides.",
+      "adminStopOnly": "Seuls les administrateurs ou la personne ayant lancé le processus peuvent arrêter la machine."
+    },
+    "dashboard": {
+      "currentProgram": "Programme Actuel",
+      "manualConfig": "Configuration manuelle",
+      "deselectProduct": "Désélectionner le produit",
+      "progress": "Progression de la Production",
+      "yield": "Rendement Qualité",
+      "deadlocks": "Blocages Résolus"
+    },
+    "liveView": {
+      "title": "Vue en Direct des Bacs",
+      "systemActive": "Système Actif",
+      "systemStopped": "Système Arrêté",
+      "channel": "Canal"
+    },
+    "parameters": {
+      "title": "Paramètres du Processus",
+      "productLock": "Le poids et la tolérance sont imposés par le produit <strong>{{name}}</strong>.",
+      "weight": "Poids (g)",
+      "tolerance": "Tolérance (±g)",
+      "targetAmount": "Quantité Cible",
+      "maxAttempts": "Tentatives Max"
+    },
+    "buttons": {
+      "start": "Démarrer la Production",
+      "stop": "Arrêter la Machine"
+    },
+    "logs": {
+      "title": "Journal des Événements",
+      "empty": "Aucun message disponible"
+    }
+  },
+  "accountPage": {
+    "logout": "Se déconnecter",
+    "messages": {
+      "fillAllFields": "Tous les champs doivent être remplis",
+      "passwordsNotMatch": "Les mots de passe ne correspondent pas",
+      "passwordLength": "Le nouveau mot de passe doit comporter au moins 8 caractères",
+      "passwordSuccess": "Mot de passe mis à jour avec succès !",
+      "wrongPasswordOrPermission": "Le mot de passe actuel est incorrect ou vous n'avez pas la permission requise",
+      "passwordUpdateFailed": "Échec de la mise à jour du mot de passe"
+    },
+    "roles": {
+      "admin": {
+        "label": "Administrateur",
+        "permissions": [
+          "Accès complet à toutes les zones du système",
+          "Gestion des utilisateurs (Créer, Modifier, Supprimer)",
+          "Modifier les paramètres système globaux",
+          "Ajuster les règles de production et de mélange",
+          "Contrôle et surveillance de la machine"
+        ]
+      },
+      "operator": {
+        "label": "Opérateur",
+        "permissions": [
+          "Démarrer et arrêter la machine",
+          "Changer le produit actif pour la production",
+          "Ajuster les paramètres de la machine (Tolérance, Vitesse)",
+          "Consulter les statistiques de production"
+        ]
+      },
+      "viewer": {
+        "label": "Observateur",
+        "permissions": [
+          "Accès en lecture seule au tableau de bord",
+          "Consulter les statistiques de production",
+          "Pas de permission pour démarrer la machine",
+          "Pas de permission pour modifier les paramètres"
+        ]
+      }
+    },
+    "permissionsTitle": "Vos Permissions",
+    "accountDetailsTitle": "Détails du Compte",
+    "createdAt": "Créé le",
+    "lastLogin": "Dernière Connexion",
+    "justNow": "À l'instant",
+    "passwordSection": {
+      "title": "Modifier le Mot de Passe",
+      "subtitle": "Protégez votre compte avec un mot de passe sécurisé",
+      "currentPassword": "Mot de passe actuel",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "placeholder": "••••••••",
+      "updating": "Mise à jour...",
+      "save": "Enregistrer le mot de passe"
+    }
+  },
+  "userManagement": {
+    "title": "Gestion des Utilisateurs",
+    "subtitle": "Gérer les utilisateurs et leurs droits d'accès",
+    "newUser": "Nouvel Utilisateur",
+    "searchPlaceholder": "Rechercher un utilisateur...",
+    "table": {
+      "user": "Utilisateur",
+      "email": "E-mail",
+      "language": "Langue",
+      "role": "Rôle",
+      "lastLogin": "Dernière Connexion",
+      "actions": "Actions",
+      "never": "Jamais"
+    },
+    "actions": {
+      "edit": "Modifier",
+      "confirm": "Confirmer",
+      "cancel": "Annuler",
+      "deactivate": "Désactiver",
+      "activate": "Activer"
+    },
+    "empty": "Aucun utilisateur trouvé",
+    "userCount": "{{filtered}} sur {{total}} utilisateur(s)",
+    "modal": {
+      "editTitle": "Modifier l'Utilisateur",
+      "newTitle": "Nouvel Utilisateur",
+      "name": "Nom",
+      "namePlaceholder": "John Doe",
+      "email": "E-mail",
+      "emailPlaceholder": "john.doe@example.com",
+      "emailError": "Veuillez saisir une adresse e-mail valide",
+      "newPasswordOptional": "Nouveau mot de passe (optionnel)",
+      "password": "Mot de passe",
+      "passwordPlaceholder": "••••••••",
+      "preferredLanguage": "Langue Préférée",
+      "languages": {
+        "de": "Deutsch",
+        "en": "English",
+        "fr": "Français"
+      },
+      "role": "Rôle",
+      "roles": {
+        "adminDesc": "Accès complet à toutes les fonctions",
+        "operatorDesc": "Utilisation et paramètres",
+        "viewerDesc": "Lecture seule, aucune modification"
+      },
+      "cancel": "Annuler",
+      "saving": "Enregistrement...",
+      "save": "Enregistrer",
+      "create": "Créer"
+    }
+  },
+  "statisticsPage": {
+    "loading": "Chargement des statistiques...",
+    "errorLoading": "Impossible de charger les statistiques.",
+    "noDataAvailable": "Aucune donnée disponible",
+    "chart": {
+      "packageCount": "Nombre de paquets",
+      "weightDistributionTitle": "Distribution du Poids (Histogramme des Écarts)",
+      "weightDistributionDesc": "Fréquence des écarts de poids par rapport au poids cible respectif"
+    },
+    "header": {
+      "title": "Statistiques de Production",
+      "descAll": "Analyse complète de l'équipe actuelle",
+      "descProcess": "Analyse détaillée du processus sélectionné",
+      "descProduct": "Analyse détaillée du produit sélectionné",
+      "allProducts": "Tous les produits",
+      "allProcesses": "Tous les processus",
+      "liveData": "Données en direct"
+    },
+    "emptyState": {
+      "title": "Aucune Donnée de Production",
+      "desc": "Il n'y a actuellement aucune donnée de production pour cette sélection de filtres."
+    },
+    "kpi": {
+      "oee": "{{value}}% OEE",
+      "producedUnits": "Unités Produites",
+      "giveaway": "Perte de Produit (Giveaway)",
+      "giveawayPerPkg": "+{{value}}g / Paquet",
+      "targetWeight": "Cible: {{value}}g",
+      "averageWeight": "Poids Moyen",
+      "deadlocks": "{{value}} Blocages",
+      "currentThroughput": "Cadence Actuelle",
+      "averageThroughput": "Cadence Moyenne"
+    }
+  },
+  "productCatalog": {
+    "title": "Catalogue de Produits",
+    "subtitle": "Sélectionnez un produit à peser",
+    "newProduct": "Nouveau Produkt",
+    "searchPlaceholder": "Rechercher un produit...",
+    "allCategories": "Tous",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "restore": "Restaurer",
+    "deactivated": "DÉSACTIVÉ",
+    "select": "Sélectionner",
+    "activeProduct": "✓ Produit Actif",
+    "targetWeight": "Poids Cible",
+    "tolerance": "Tolérance",
+    "noProductsFound": "Aucun produit trouvé",
+    "searchHint": "Essayez une autre recherche ou catégorie",
+    "productCount": "{{filtered}} sur {{total}} produit(s)",
+    "modal": {
+      "editTitle": "Modifier le Produit",
+      "newTitle": "Nouveau Produit",
+      "name": "Nom du Produit",
+      "namePlaceholder": "ex. Grains de Café",
+      "category": "Catégorie",
+      "categoryPlaceholder": "ex. Café",
+      "weight": "Poids Cible (g)",
+      "toleranceLabel": "Tolérance (±g)",
+      "icon": "Icône (Emoji)",
+      "color": "Couleur",
+      "description": "Description",
+      "descriptionPlaceholder": "ex. Grains de café Arabica de qualité supérieure",
+      "preview": "Aperçu",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "create": "Créer"
+    }
+  },
+  "login": {
+  "title": "Connexion",
+  "subtitle": "Veuillez saisir vos identifiants pour accéder au système",
+  "submit": "Se connecter",
+  "noAccount": "Pas d'identifiants ? Veuillez contacter votre administrateur.",
+  "errors": {
+    "invalidCredentials": "Nom d'utilisateur ou mot de passe incorrect",
+    "userNotFound": "Utilisateur non trouvé",
+    "generic": "Échec de la connexion. Veuillez réessayer plus tard."
+  }
+}
+}

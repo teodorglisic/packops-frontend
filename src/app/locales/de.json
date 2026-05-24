@@ -286,5 +286,17 @@
       "save": "Speichern",
       "create": "Erstellen"
     }
+  },
+
+  "login": {
+  "title": "Anmelden",
+  "subtitle": "Melden Sie sich mit Ihren Zugangsdaten an",
+  "submit": "Anmelden",
+  "noAccount": "Keine Zugangsdaten? Kontaktieren Sie Ihren Administrator.",
+  "errors": {
+    "invalidCredentials": "Benutzername oder Passwort ist falsch",
+    "userNotFound": "Benutzer nicht gefunden",
+    "generic": "Anmeldung fehlgeschlagen. Bitte versuchen Sie es später erneut."
   }
+}
 }

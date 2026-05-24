@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Package, Search, CheckCircle, Scale, Sliders, Info, Plus, Edit2, Trash2, X, RefreshCw } from 'lucide-react';
 import api from '../api';
 import ErrorMessage from './ErrorMessage';
+import { useTranslation } from 'react-i18next';
 
 export interface Product {
   id: string;
@@ -39,6 +40,7 @@ const colorOptions = [
 ];
 
 export function ProductCatalogPage({ selectedProductId, onProductSelect, products: initialProducts, setProducts: setParentProducts, role }: ProductCatalogPageProps) {
+  const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Alle');
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -210,8 +212,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 <Package className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">Produktkatalog</h1>
-                <p className="text-sm text-slate-500">Wählen Sie ein Produkt zum Wiegen aus</p>
+                <h1 className="text-2xl font-bold text-slate-900">{t('productCatalog.title')}</h1>
+                <p className="text-sm text-slate-500">{t('productCatalog.subtitle')}</p>
               </div>
             </div>
             
@@ -221,7 +223,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
               >
                 <Plus className="w-5 h-5" />
-                Neues Produkt
+                {t('productCatalog.newProduct')}t
             </button>)}
           </div>
         </div>
@@ -233,7 +235,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
               type="text"
-              placeholder="Produkt suchen..."
+              placeholder={t('productCatalog.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-white border border-indigo-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
@@ -278,7 +280,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 {/* Deaktiviert Badge */}
                 {isDeactivated && (
                   <div className="absolute top-0 right-0 bg-slate-700 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl z-10">
-                    DEAKTIVIERT
+                    {t('productCatalog.deactivated')}
                   </div>
                 )}
 
@@ -323,7 +325,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                         <Scale className="w-4 h-4 text-indigo-600" />
                       </div>
                       <div>
-                        <div className="text-xs text-slate-500">Zielgewicht</div>
+                        <div className="text-xs text-slate-500">{t('productCatalog.targetWeight')}</div>
                         <div className="text-sm font-bold text-slate-900 font-mono">{product.defaultTargetWeight}g</div>
                       </div>
                     </div>
@@ -334,7 +336,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                         <Sliders className="w-4 h-4 text-indigo-600" />
                       </div>
                       <div>
-                        <div className="text-xs text-slate-500">Toleranz</div>
+                        <div className="text-xs text-slate-500">{t('productCatalog.tolerance')}</div>
                         <div className="text-sm font-bold text-slate-900 font-mono">±{product.defaultTolerance}g</div>
                       </div>
                     </div>
@@ -353,14 +355,14 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                             : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                       }`}
                     >
-                      {isSelected ? '✓ Aktives Produkt' : isDeactivated ? 'Deaktiviert' : 'Auswählen'}
+                      {isSelected ? t('productCatalog.activeProduct') : isDeactivated ? t('productCatalog.deactivated') : t('productCatalog.select')}
                     </button>
                     
                     {role.toUpperCase() === "ADMIN" && (
                       <button
                         onClick={() => openModal(product)}
                         className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        title="Bearbeiten"
+                        title={t('productCatalog.modal.editTitle')}
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
@@ -392,7 +394,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                               ? 'text-emerald-600 hover:bg-emerald-50' 
                               : 'text-red-600 hover:bg-red-50'
                           }`}
-                          title={isDeactivated ? "Wiederherstellen" : "Löschen"}
+                          title={isDeactivated ? t('productCatalog.restore') : t('productCatalog.delete')}
                         >
                           {isDeactivated ? <RefreshCw className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
                         </button>
@@ -409,8 +411,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
         {filteredProducts.length === 0 && (
           <div className="text-center py-12">
             <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-bold text-slate-900 mb-2">Keine Produkte gefunden</h3>
-            <p className="text-slate-500">Versuchen Sie eine andere Suche oder Kategorie</p>
+            <h3 className="text-lg font-bold text-slate-900 mb-2">{t('productCatalog.noProductsFound')}</h3>
+            <p className="text-slate-500">{t('productCatalog.searchHint')}</p>
           </div>
         )}
 
@@ -431,7 +433,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   {editingProduct ? <Edit2 className="w-5 h-5 text-white" /> : <Plus className="w-5 h-5 text-white" />}
                 </div>
                 <h2 className="text-xl font-bold text-slate-900">
-                  {editingProduct ? 'Produkt bearbeiten' : 'Neues Produkt'}
+                  {editingProduct ? t('productCatalog.modal.editTitle') : t('productCatalog.modal.newTitle')}
                 </h2>
               </div>
               <button
@@ -448,7 +450,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 {/* Name */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Produktname
+                    {t('productCatalog.modal.name')}
                   </label>
                   <input
                     type="text"
@@ -456,14 +458,14 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                    placeholder="z.B. Kaffee Bohnen"
+                    placeholder={t('productCatalog.modal.namePlaceholder')}
                   />
                 </div>
 
                 {/* Category */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Kategorie
+                    {t('productCatalog.modal.category')}
                   </label>
                   <input
                     type="text"
@@ -471,14 +473,14 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                     value={formData.categoryName}
                     onChange={(e) => setFormData({ ...formData, categoryName : e.target.value })}
                     className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                    placeholder="z.B. Kaffee"
+                    placeholder={t('productCatalog.modal.categoryPlaceholder')}
                   />
                 </div>
 
                 {/* Target Weight */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Zielgewicht (g)
+                    {t('productCatalog.modal.weight')}
                   </label>
                   <input
                     type="number"
@@ -494,7 +496,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 {/* Tolerance */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Toleranz (±g)
+                    {t('productCatalog.modal.toleranceLabel')}
                   </label>
                   <input
                     type="number"
@@ -510,7 +512,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 {/* Icon */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Icon (Emoji)
+                   {t('productCatalog.modal.icon')}
                   </label>
                   <input
                     type="text"
@@ -526,7 +528,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 {/* Color */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Farbe
+                    {t('productCatalog.modal.color')}
                   </label>
                   <select
                     value={formData.color}
@@ -545,7 +547,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
               {/* Description */}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Beschreibung
+                  {t('productCatalog.modal.description')}
                 </label>
                 <textarea
                   required
@@ -560,7 +562,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
               {/* Preview */}
               <div className="border-t border-slate-200 pt-4">
                 <label className="block text-sm font-semibold text-slate-700 mb-3">
-                  Vorschau
+                  {t('productCatalog.modal.preview')}
                 </label>
                 <div className={`bg-gradient-to-r ${formData.color} p-4 rounded-xl`}>
                   <div className="flex items-center gap-3">
@@ -582,14 +584,14 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   onClick={closeModal}
                   className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-all"
                 >
-                  Abbrechen
+                  {t('productCatalog.modal.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
                   onClick={() => editingProduct ? console.log("Editing existing product") : console.log("Creating new product")}
                 >
-                  {editingProduct ? 'Speichern' : 'Erstellen'}
+                  {editingProduct ? t('productCatalog.modal.save') : t('productCatalog.modal.create')}
                 </button>
               </div>
             </form>

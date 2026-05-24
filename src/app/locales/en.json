@@ -286,5 +286,16 @@
       "save": "Save",
       "create": "Create"
     }
+  },
+  "login": {
+  "title": "Sign In",
+  "subtitle": "Please enter your credentials to access the system",
+  "submit": "Sign In",
+  "noAccount": "No access credentials? Please contact your administrator.",
+  "errors": {
+    "invalidCredentials": "Username or password is incorrect",
+    "userNotFound": "User not found",
+    "generic": "Login failed. Please try again later."
   }
+}
 }
