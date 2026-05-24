@@ -9,6 +9,7 @@ import type { Product } from './components/ProductCatalogPage';
 
 import { AlertTriangle } from 'lucide-react'; // NEU: Icon für den Offline-Screen
 import { set } from 'react-hook-form';
+import i18n from './translation';
 
 interface User {
   userId?: number;
@@ -30,6 +31,9 @@ export default function App() {
   const [userData, setUserData] = useState<any>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+
+  const [language, setLanguage] = useState<string>();
 
   // NEU: Status für die Server-Erreichbarkeit
   const [serverAvailable, setServerAvailable] = useState<boolean | null>(null);
@@ -104,6 +108,8 @@ useEffect(() => {
         .then(response => {
           if (response.status === 200) {
             setUserData(response.data);
+            setLanguage(response.data.language);
+            sessionStorage.setItem('language', response.data.language);
             console.log("User data fetched successfully:", response.data);
           }
         })
@@ -112,6 +118,16 @@ useEffect(() => {
         });
     }
   }, [isLoggedIn, loginData.userid, loginData.usertoken]);
+
+  // Keep i18next in sync whenever app language changes
+  useEffect(() => {
+    if (language) {
+      i18n.changeLanguage(language).catch(error => {
+        console.error("Failed to change language:", error);
+      });
+      sessionStorage.setItem('language', language);
+    }
+  }, [language]);
 
   // Fetch all users
   useEffect(() => {
@@ -144,6 +160,7 @@ useEffect(() => {
       api.get('/api/products')
         .then(response => {
           if (response.status === 200) {
+            console.log(response.data)
             setProducts(response.data);
           }
         })
@@ -159,30 +176,55 @@ useEffect(() => {
     }
   }, [isLoggedIn]);
 
-  // --- NEU: Disconnect-Screen ---
-  // Wenn der Server nicht erreichbar ist, zeigen wir einen "blockierenden" Bildschirm,
-  // anstatt die App in Fehler laufen zu lassen.
-  if (!serverAvailable) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-slate-50 p-6 text-center">
-        <div className="w-24 h-24 bg-red-100 rounded-full flex items-center justify-center mb-6 animate-pulse shadow-lg shadow-red-500/20">
-          <AlertTriangle className="w-12 h-12 text-red-500" />
-        </div>
-        <h1 className="text-3xl font-bold text-slate-900 mb-2">Verbindung unterbrochen</h1>
-        <p className="text-slate-500 max-w-md">
-          Wir haben die Verbindung zum Backend-Server verloren. Bitte prüfen Sie Ihre Netzwerkverbindung.
-          Die Seite wird automatisch neu geladen, sobald der Server wieder erreichbar ist.
-        </p>
+  // Fetch categories when user logs in
+  const fetchCategories = () => {
+    if (!language) return;
+    api.get(`/api/category/by?language=${language}`)
+      .then(response => {
+        setCategories(response.data);
+      })
+      .catch(error => {
+        console.warn("Backend for categories not ready. Using dummy data.", error);
+        // Dummy API Data passend zum neuen JSON Interface
+        setCategories([
+          { id: 1, translations: [{ languageCode: language, name: language === 'de' ? 'Frühstück' : language === 'fr' ? 'Petit-déjeuner' : 'Breakfast' }] },
+          { id: 2, translations: [{ languageCode: language, name: 'Pasta' }] },
+          { id: 3, translations: [{ languageCode: language, name: language === 'de' ? 'Backwaren' : language === 'fr' ? 'Pâtisseries' : 'Baked Goods' }] },
+          { id: 9, translations: [{ languageCode: language, name: language === 'de' ? 'Süssigkeiten' : language === 'fr' ? 'Friandises' : 'Sweets' }] }
+        ]);
+      });
+  };
 
-        {/* Schöne Lade-Animation */}
-        <div className="mt-8 flex gap-3">
-          <div className="w-3 h-3 bg-indigo-500 rounded-full animate-bounce" />
-          <div className="w-3 h-3 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: "0.15s" }} />
-          <div className="w-3 h-3 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: "0.3s" }} />
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (isLoggedIn && language) fetchCategories();
+
+    const interval = setInterval(fetchCategories, 5000); // Refresh every 10 seconds
+      return () => clearInterval(interval);
+  }, [isLoggedIn, language]);
+
+  const fetchProducts = () => {
+    api.get('/api/products')
+      .then(response => {
+        if (response.status === 200) {
+          console.log(response.data)
+          setProducts(response.data);
+        }
+      })
+      .catch(error => {
+        console.error("Failed to fetch products:", error);
+      });
+  };
+
+  // Fetch all products
+  useEffect(() => {
+    if (isLoggedIn) {
+      fetchProducts();
+      const interval = setInterval(fetchProducts, 10000); // Refresh every 10 seconds
+      return () => clearInterval(interval);
+    }
+  }, [isLoggedIn]);
+     
+  
   // ------------------------------
 
   return (
@@ -203,7 +245,7 @@ useEffect(() => {
           element={
             isLoggedIn ? (
               <div className="size-full">
-                <WeighingMachine loginData={loginData} userData={userData} users={users} products={products} setProducts={setProducts} />
+                <WeighingMachine loginData={loginData} userData={userData} users={users} products={products} setProducts={setProducts} language={language} categories={categories} refreshProducts={fetchProducts} refreshCategories={fetchCategories} />
               </div>
             ) : (
               <Navigate to="/account" replace />
@@ -215,7 +257,7 @@ useEffect(() => {
           path="/test"
           element={
             isLoggedIn ?
-              <WeighingMachine loginData={loginData} userData={userData} users={users} products={products} setProducts={setProducts} />
+              <WeighingMachine loginData={loginData} userData={userData} users={users} products={products} setProducts={setProducts} language={language} categories={categories} refreshProducts={fetchProducts} refreshCategories={fetchCategories} />
               : <Navigate to="/account" replace />
           }
         />
