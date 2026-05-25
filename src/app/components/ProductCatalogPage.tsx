@@ -411,7 +411,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                         <Scale className="w-4 h-4 text-indigo-600" />
                       </div>
                       <div>
-                        <div className="text-xs text-slate-500">Zielgewicht</div>
+                        <div className="text-xs text-slate-500">{t('productCatalog.targetWeight')}</div>
                         <div className="text-sm font-bold text-slate-900 font-mono">{product.defaultTargetWeight}g</div>
                       </div>
                     </div>
@@ -421,7 +421,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                         <Sliders className="w-4 h-4 text-indigo-600" />
                       </div>
                       <div>
-                        <div className="text-xs text-slate-500">Toleranz</div>
+                        <div className="text-xs text-slate-500">{t('productCatalog.tolerance')}</div>
                         <div className="text-sm font-bold text-slate-900 font-mono">±{product.defaultTolerance}g</div>
                       </div>
                     </div>
