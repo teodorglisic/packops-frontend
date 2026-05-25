@@ -98,7 +98,7 @@ const BucketView = ({
   );
 };
 
-export default function WeighingMachine({ loginData, userData, users, products, setProducts }: { loginData: any; userData: any; users: User[]; products: Product[]; setProducts: (products: Product[]) => void }) {
+export default function WeighingMachine({ loginData, userData, users, products, setProducts, language, categories, refreshProducts, refreshCategories }: { loginData: any; userData: any; users: User[]; products: Product[]; setProducts: (products: Product[]) => void; language: string; categories: any[]; refreshProducts: () => void; refreshCategories: () => void }) {
   const { t } = useTranslation();
   
   const [isRunning, setIsRunning] = useState(false);
@@ -137,16 +137,21 @@ export default function WeighingMachine({ loginData, userData, users, products, 
     if (savedProductName && savedProductName !== 'undefined') setSelectedProductName(savedProductName);
   }, [activeTab]);
 
+   const getTranslationForLanguage = (product: Product, languageCode: string) => {
+    const translation = product.translations.find(t => t.languageCode === languageCode);
+    return { name: translation.name, description: translation.description }
+  };
+
   const handleProductSelect = (product: Product) => {
     setSelectedProductId(product.id);
-    setSelectedProductName(product.name);
+    setSelectedProductName(getTranslationForLanguage(product, language).name);
     setTargetWeight(product.defaultTargetWeight);
     setTolerance(product.defaultTolerance);
     
     sessionStorage.setItem('targetWeight', product.defaultTargetWeight.toString());
     sessionStorage.setItem('tolerance', product.defaultTolerance.toString());
     sessionStorage.setItem('selectedProductId', product.id);
-    sessionStorage.setItem('selectedProductName', product.name);
+    sessionStorage.setItem('selectedProductName', getTranslationForLanguage(product, language).name);
   };
 
   const handleDeselectProduct = () => {
@@ -350,7 +355,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
 
       {activeTab === 'account' ? <AccountPage loginData={loginData} userData={userData} /> :
        activeTab === 'usermanagement' ? <UserManagementPage users={users} /> :
-       activeTab === 'products' ? <ProductCatalogPage selectedProductId={selectedProductId} onProductSelect={handleProductSelect} products={products} setProducts={setProducts} role={userData?.role} /> :
+      activeTab === 'products' ? <ProductCatalogPage selectedProductId={selectedProductId} onProductSelect={handleProductSelect} products={products} setProducts={setProducts} role={userData?.role} language={language} categories={categories} refreshProducts={refreshProducts} refreshCategories={refreshCategories} /> :
        activeTab === 'statistics' ? <StatisticsPage /> :
        activeTab === 'home' ? (
         <main className="flex-1 p-6 relative flex flex-col gap-6 overflow-y-auto">

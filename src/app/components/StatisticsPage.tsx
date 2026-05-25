@@ -56,11 +56,12 @@ export function StatisticsPage() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        let url = '/api/statistics';
+        // Hänge die Sprache dynamisch an den Request an
+        let url = `/api/statistics?language=${i18n.language}`;
         if (selectedFilterType === 'process' && selectedFilterId !== 'all') {
-          url = `/api/statistics/${selectedFilterId}`;
+          url = `/api/statistics/${selectedFilterId}?language=${i18n.language}`;
         } else if (selectedFilterType === 'product' && selectedFilterId !== 'all') {
-          url = `/api/statistics/product/${selectedFilterId}`;
+          url = `/api/statistics/product/${selectedFilterId}?language=${i18n.language}`;
         }
         
         const response = await api.get(url);
@@ -77,7 +78,7 @@ export function StatisticsPage() {
     fetchStats();
     const interval = setInterval(fetchStats, 2000); // Refresh every 2 seconds
     return () => clearInterval(interval);
-  }, [selectedFilterType, selectedFilterId, t]);
+  }, [selectedFilterType, selectedFilterId, i18n.language, t]);
 
   if (loading && !stats) {
     return (

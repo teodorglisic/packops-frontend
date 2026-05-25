@@ -3,7 +3,7 @@ import { initReactI18next } from 'react-i18next';
 
 import translationDE from './locales/de.json';
 import translationEN from './locales/en.json';
-import translationFR from './locales/fr.json';
+ import translationFR from './locales/fr.json';
 
 
 

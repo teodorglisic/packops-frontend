@@ -6,14 +6,30 @@ import { useTranslation } from 'react-i18next';
 
 export interface Product {
   id: string;
-  name: string;
-  categoryName: string;
+  categoryName?: string; // Optional, falls noch vom Backend gesendet
+  categoryId?: number | string; // Kann nun eine Nummer aus dem JSON sein
   defaultTargetWeight: number;
   defaultTolerance: number;
-  description: string;
   icon: string;
   color: string;
   active?: boolean;
+  translations: Array<Translation>;
+}
+
+export interface Translation {
+  id?: string | number;
+  description: string;
+  languageCode: string;
+  name: string;
+}
+
+export interface Category {
+  id: number | string;
+  createdAt?: string | null;
+  translations: Array<{
+    languageCode: string;
+    name: string;
+  }>;
 }
 
 interface ProductCatalogPageProps {
@@ -22,6 +38,10 @@ interface ProductCatalogPageProps {
   products: Product[];
   setProducts: (products: Product[]) => void;
   role: string;
+  language: string;
+  categories: Category[];
+  refreshProducts: () => void;
+  refreshCategories: () => void;
 }
 
 const colorOptions = [
@@ -39,7 +59,7 @@ const colorOptions = [
   { label: 'Lila', value: 'from-purple-500 to-pink-600' },
 ];
 
-export function ProductCatalogPage({ selectedProductId, onProductSelect, products: initialProducts, setProducts: setParentProducts, role }: ProductCatalogPageProps) {
+export function ProductCatalogPage({ selectedProductId, onProductSelect, products: initialProducts, setProducts: setParentProducts, role, language, categories, refreshProducts, refreshCategories }: ProductCatalogPageProps) {
   const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Alle');
@@ -51,46 +71,83 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
 
   const isAdmin = role.toUpperCase() === 'ADMIN';
 
-  // Form State
-  const [formData, setFormData] = useState({
-    name: '',
-    categoryName: '',
-    defaultTargetWeight: 100,
-    defaultTolerance: 5,
-    description: '',
-    icon: '📦',
-    color: 'from-indigo-500 to-blue-600',
+  // Category State - now managed in parent App.tsx
+  const [availableCategories, setAvailableCategories] = useState<Category[]>(categories);
+  const [isNewCategoryMode, setIsNewCategoryMode] = useState(false);
+  const [newCategoryData, setNewCategoryData] = useState({
+    translations: { de: '', fr: '', en: '' }
   });
 
-  // Update local state when prop changes
+  // Form State inkl. Übersetzungen und categoryId
+  const [formData, setFormData] = useState({
+    categoryId: '',
+    defaultTargetWeight: 100,
+    defaultTolerance: 5,
+    icon: '📦',
+    color: 'from-indigo-500 to-blue-600',
+    translations: {
+      de: { name: '', description: '' },
+      fr: { name: '', description: '' },
+      en: { name: '', description: '' }
+    }
+  });
+
+  const [activeFormTab, setActiveFormTab] = useState<'de' | 'fr' | 'en'>('de');
+
+  // Produkte updaten, wenn Props wechseln
   useEffect(() => {
     setProducts(initialProducts);
   }, [initialProducts]);
+
+  // Update available categories when prop changes
+  useEffect(() => {
+    setAvailableCategories(categories);
+  }, [categories]);
+
+  // Hilfsfunktion, um den übersetzten Kategorienamen anhand der ID zu bekommen
+  const getCategoryNameById = (categoryId?: string | number) => {
+    if (!categoryId) return 'Unbekannt';
+    const cat = availableCategories.find(c => String(c.id) === String(categoryId));
+    return cat?.translations?.[0]?.name || 'Unbekannt';
+  };
+
+  const getTranslationForLanguage = (product: Product, languageCode: string) => {
+    const translation = product.translations?.find(t => t.languageCode === languageCode);
+    return { name: translation?.name || '', description: translation?.description || '' };
+  };
 
   const openModal = (product?: Product) => {
     if (product) {
       setEditingProduct(product);
       setFormData({
-        name: product.name,
-        categoryName: product.categoryName,
+        categoryId: product.categoryId ? String(product.categoryId) : '',
         defaultTargetWeight: product.defaultTargetWeight,
         defaultTolerance: product.defaultTolerance,
-        description: product.description,
         icon: product.icon,
         color: product.color,
+        translations: {
+          de: getTranslationForLanguage(product, 'de'),
+          fr: getTranslationForLanguage(product, 'fr'),
+          en: getTranslationForLanguage(product, 'en')
+        }
       });
     } else {
       setEditingProduct(null);
       setFormData({
-        name: '',
-        categoryName: '',
+        categoryId: '',
         defaultTargetWeight: 100,
         defaultTolerance: 5,
-        description: '',
         icon: '📦',
         color: 'from-indigo-500 to-blue-600',
+        translations: {
+          de: { name: '', description: '' },
+          fr: { name: '', description: '' },
+          en: { name: '', description: '' }
+        }
       });
     }
+    setActiveFormTab('de');
+    setIsNewCategoryMode(false);
     setIsModalOpen(true);
   };
 
@@ -99,61 +156,94 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
     setEditingProduct(null);
   };
 
+  const handleCreateCategory = () => {
+    if (!newCategoryData.translations.de) {
+      setErrorMessage("Bitte mindestens den deutschen Kategorienamen eingeben.");
+      setTimeout(() => setErrorMessage(''), 3000);
+      return;
+    }
+
+    const payload = {
+      translations: Object.entries(newCategoryData.translations).map(([lang, name]) => ({
+        languageCode: lang,
+        name: name
+      }))
+    };
+
+    console.log(payload)
+
+    api.post('/api/category', payload)
+      .then(res => {
+        const updatedCategories = [...availableCategories, res.data];
+        setAvailableCategories(updatedCategories);
+        setFormData({ ...formData, categoryId: String(res.data.id) });
+        setNewCategoryData({ translations: { de: '', fr: '', en: '' } });
+        setIsNewCategoryMode(false);
+        console.log(res.data)
+        // Notify parent to refresh canonical categories list
+        try { refreshCategories(); } catch (e) { /**/ }
+      })
+      .catch(err => {
+        console.warn("Backend for creating categories not ready. Using dummy creation.", err);
+        // Dummy API Creation Logic matching new interface
+        const mockNewCat: Category = { 
+          id: Date.now(), 
+          translations: [{
+            languageCode: language,
+            name: newCategoryData.translations[language as keyof typeof newCategoryData.translations] || newCategoryData.translations.de 
+          }]
+        };
+        setAvailableCategories([...availableCategories, mockNewCat]);
+        setFormData({ ...formData, categoryId: String(mockNewCat.id) });
+        setNewCategoryData({ translations: { de: '', fr: '', en: '' } });
+        setIsNewCategoryMode(false);
+        try { refreshCategories(); } catch (e) { /**/ }
+      });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    const payload = {
+      categoryId: formData.categoryId ? Number(formData.categoryId) : null,
+      targetWeight: formData.defaultTargetWeight,
+      tolerance: formData.defaultTolerance,
+      icon: formData.icon,
+      color: formData.color,
+      translations: Object.entries(formData.translations).map(([lang, fields]) => ({
+        languageCode: lang,
+        name: fields.name,
+        description: fields.description
+      }))
+    };
+    
     if (editingProduct) {
-      api.put(`/api/products/${editingProduct.id}`, {
-        productName: formData.name,
-        categoryName: formData.categoryName,
-        targetWeight: formData.defaultTargetWeight,
-        tolerance: formData.defaultTolerance,
-        description: formData.description,
-        icon: formData.icon,
-        color: formData.color,
-      })
+      api.put(`/api/products/${editingProduct.id}`, payload)
         .then(response => {
           if (response.status >= 200 && response.status < 300) {
             const updatedProducts = products.map(p => p.id === editingProduct.id ? response.data : p);
             setProducts(updatedProducts);
-            setParentProducts(updatedProducts); // Ensure parent state is updated instantly
+            setParentProducts(updatedProducts);
+            refreshProducts();
           }
         })
         .catch(error => {
-          console.error("Failed to update product:", error);
           setErrorMessage(error.response?.data || 'Fehler beim Aktualisieren des Produkts');
-          setTimeout(() => {
-            setErrorMessage('');
-          }, 5000);
+          setTimeout(() => setErrorMessage(''), 5000);
         });
-      
     } else {
-      // Create new product
-      console.log("Creating new product with data:", formData);
-
-      api.post('/api/products', {
-        productName: formData.name,
-        categoryName: formData.categoryName,
-        targetWeight: formData.defaultTargetWeight,
-        tolerance: formData.defaultTolerance,
-        description: formData.description,
-        icon: formData.icon,
-        color: formData.color,
-      })
+      api.post('/api/products', payload)
         .then(response => {
           if (response.status >= 200 && response.status < 300) {
-            console.log("Product created successfully:", response.data);
             const updatedProducts = [...products, response.data];
             setProducts(updatedProducts);
-            setParentProducts(updatedProducts); // Ensure parent state is updated instantly
+            setParentProducts(updatedProducts);
+            refreshProducts();
           }
         })
         .catch(error => {
-          console.error("Failed to create product:", error);
           setErrorMessage(error.response?.data || 'Fehler beim Erstellen des Produkts');
-          setTimeout(() => {
-            setErrorMessage('');
-          }, 5000);
+          setTimeout(() => setErrorMessage(''), 5000);
         });
     }
     
@@ -161,7 +251,6 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
   };
 
   const handleToggleStatus = (id: string) => {
-    // 1. Optimistic Update (Instant UI Change)
     const updatedProducts = products.map(p => 
       p.id === id ? { ...p, active: p.active === false ? true : false } : p
     );
@@ -169,14 +258,13 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
     setParentProducts(updatedProducts);
     setDeleteConfirmId(null);
 
-    // 2. Fire API request in background
     api.delete(`/api/products/${id}`)
       .then(response => {
-        console.log("Product status toggled on server");
+        if (response.status >= 200 && response.status < 300) {
+          refreshProducts();
+        }
       })
-      .catch(error => {
-        console.error("Failed to toggle product status:", error);
-        // Rollback state if server fails
+      .catch(() => {
         setProducts(products);
         setParentProducts(products);
         setErrorMessage('Fehler beim Ändern des Produktstatus');
@@ -184,15 +272,20 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
       });
   };
 
-  const categories = ['Alle', ...Array.from(new Set(products.map(p => p.categoryName)))];
+  // 1. Kategorien dynamisch aus den verfügbaren (übersetzten) extrahieren
+  const filterCategories = ['Alle', ...Array.from(new Set(availableCategories.map(cat => cat.translations?.[0]?.name).filter(Boolean)))];
 
+  // 2. Produkt-Filterung mit den aufgerufenen übersetzten Kategorienamen
   const filteredProducts = products.filter(product => {
-    // Filter out deactivated products if user is not an Admin
     if (!isAdmin && product.active === false) return false;
 
-    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         product.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'Alle' || product.categoryName === selectedCategory;
+    const currentTranslation = getTranslationForLanguage(product, language);
+    const matchesSearch = currentTranslation.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          currentTranslation.description.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const translatedCatName = getCategoryNameById(product.categoryId);
+    const matchesCategory = selectedCategory === 'Alle' || translatedCatName === selectedCategory;
+    
     return matchesSearch && matchesCategory;
   });
 
@@ -204,6 +297,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
             <ErrorMessage message={errorMessage} />
           </div>
         )}
+        
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2">
@@ -217,20 +311,20 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
               </div>
             </div>
             
-            {role.toUpperCase() === 'ADMIN' && (
+            {isAdmin && (
               <button
                 onClick={() => openModal()}
                 className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
               >
                 <Plus className="w-5 h-5" />
-                {t('productCatalog.newProduct')}t
-            </button>)}
+                {t('productCatalog.newProduct')}
+              </button>
+            )}
           </div>
         </div>
 
         {/* Search and Filter */}
         <div className="mb-6 space-y-4">
-          {/* Search Bar */}
           <div className="relative">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
@@ -242,9 +336,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
             />
           </div>
 
-          {/* Category Filter */}
           <div className="flex gap-2 overflow-x-auto pb-2">
-            {categories.map((category) => (
+            {filterCategories.map((category) => (
               <button
                 key={category}
                 onClick={() => setSelectedCategory(category)}
@@ -265,9 +358,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
           {filteredProducts.map((product) => {
             const isSelected = selectedProductId === product.id;
             const isDeactivated = product.active === false;
+            const currentTranslation = getTranslationForLanguage(product, language);
 
-            console.log(product.active)
-            
             return (
               <div
                 key={product.id}
@@ -277,14 +369,12 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                     : 'border-indigo-100 hover:border-indigo-300'
                 } ${isDeactivated ? 'opacity-60 grayscale bg-slate-100' : ''}`}
               >
-                {/* Deaktiviert Badge */}
                 {isDeactivated && (
                   <div className="absolute top-0 right-0 bg-slate-700 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl z-10">
                     {t('productCatalog.deactivated')}
                   </div>
                 )}
 
-                {/* Card Header */}
                 <div className={`bg-gradient-to-r ${product.color} p-4 rounded-t-2xl relative`}>
                   <div className="flex items-center justify-between">
                     <div 
@@ -293,9 +383,9 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                     >
                       <div className="text-4xl">{product.icon}</div>
                       <div>
-                        <h3 className="text-lg font-bold text-white">{product.name}</h3>
+                        <h3 className="text-lg font-bold text-white">{currentTranslation.name}</h3>
                         <span className="text-xs text-white/80 bg-black/20 px-2 py-0.5 rounded-full">
-                          {product.categoryName}
+                          {getCategoryNameById(product.categoryId)}
                         </span>
                       </div>
                     </div>
@@ -309,17 +399,13 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   </div>
                 </div>
 
-                {/* Card Body */}
                 <div className="p-4 space-y-3">
-                  {/* Description */}
                   <div className="flex items-start gap-2">
                     <Info className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-slate-600">{product.description}</p>
+                    <p className="text-sm text-slate-600">{currentTranslation.description}</p>
                   </div>
 
-                  {/* Specifications */}
                   <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-                    {/* Target Weight */}
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center">
                         <Scale className="w-4 h-4 text-indigo-600" />
@@ -330,7 +416,6 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                       </div>
                     </div>
 
-                    {/* Tolerance */}
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center">
                         <Sliders className="w-4 h-4 text-indigo-600" />
@@ -342,7 +427,6 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                     </div>
                   </div>
 
-                  {/* Actions */}
                   <div className="flex items-center gap-2 pt-2">
                     <button
                       onClick={() => onProductSelect(product)}
@@ -358,7 +442,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                       {isSelected ? t('productCatalog.activeProduct') : isDeactivated ? t('productCatalog.deactivated') : t('productCatalog.select')}
                     </button>
                     
-                    {role.toUpperCase() === "ADMIN" && (
+                    {isAdmin && (
                       <button
                         onClick={() => openModal(product)}
                         className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
@@ -386,7 +470,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                         </button>
                       </div>
                     ) : ( 
-                      role.toUpperCase() === "ADMIN" && (
+                      isAdmin && (
                         <button
                           onClick={() => setDeleteConfirmId(product.id)}
                           className={`p-2 rounded-lg transition-colors ${
@@ -407,7 +491,6 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
           })}
         </div>
 
-        {/* No Results */}
         {filteredProducts.length === 0 && (
           <div className="text-center py-12">
             <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
@@ -416,7 +499,6 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
           </div>
         )}
 
-        {/* Product Count */}
         <div className="mt-6 text-sm text-slate-500 text-center">
           {filteredProducts.length} von {products.length} Produkt{products.length !== 1 ? 'en' : ''}
         </div>
@@ -426,8 +508,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-slate-200 sticky top-0 bg-white rounded-t-2xl">
+            
+            <div className="flex items-center justify-between p-6 border-b border-slate-200 sticky top-0 bg-white rounded-t-2xl z-10">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
                   {editingProduct ? <Edit2 className="w-5 h-5 text-white" /> : <Plus className="w-5 h-5 text-white" />}
@@ -444,40 +526,170 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
               </button>
             </div>
 
-            {/* Modal Body */}
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              
+              {/* Übersetzungs-Tabs */}
+              <div className="col-span-1 md:col-span-2 border-b border-slate-200 pb-2 mb-2">
+                <div className="flex gap-2">
+                  {(['de', 'fr', 'en'] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setActiveFormTab(lang)}
+                      className={`px-4 py-2 font-semibold text-sm rounded-t-xl transition-all border-b-2 ${
+                        activeFormTab === lang
+                          ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
+                          : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {lang.toUpperCase()} {lang === 'de' && '🇩🇪'} {lang === 'fr' && '🇫🇷'} {lang === 'en' && '🇬🇧'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Dynamische Übersetzungsfelder */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 col-span-1 md:col-span-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100 mb-6">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    {t('productCatalog.modal.name')} ({activeFormTab.toUpperCase()})
+                  </label>
+                  <input
+                    type="text"
+                    required={activeFormTab === 'de'} 
+                    value={formData.translations[activeFormTab].name}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      translations: {
+                        ...formData.translations,
+                        [activeFormTab]: { ...formData.translations[activeFormTab], name: e.target.value }
+                      }
+                    })}
+                    className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                    placeholder={`Name auf ${activeFormTab.toUpperCase()}`}
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    {t('productCatalog.modal.description')} ({activeFormTab.toUpperCase()})
+                  </label>
+                  <textarea
+                    required={activeFormTab === 'de'}
+                    value={formData.translations[activeFormTab].description}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      translations: {
+                        ...formData.translations,
+                        [activeFormTab]: { ...formData.translations[activeFormTab], description: e.target.value }
+                      }
+                    })}
+                    className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all resize-none"
+                    rows={3}
+                    placeholder={`Beschreibung auf ${activeFormTab.toUpperCase()}`}
+                  />
+                </div>
+              </div>
+
+              {/* Kategorie-Auswahl & Erstellung */}
+              <div className="col-span-1 md:col-span-2 bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">
+                      {t('productCatalog.modal.category')}
+                    </label>
+                    <select
+                      required
+                      value={formData.categoryId}
+                      onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                    >
+                      <option value="" disabled>-- Kategorie wählen --</option>
+                      {availableCategories.map((cat) => (
+                        <option key={cat.id} value={String(cat.id)}>
+                          {cat.translations?.[0]?.name || 'Unbekannt'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  {!isNewCategoryMode && (
+                    <button
+                      type="button"
+                      onClick={() => setIsNewCategoryMode(true)}
+                      className="px-4 py-2.5 bg-indigo-50 text-indigo-600 rounded-xl font-semibold hover:bg-indigo-100 transition-all flex items-center gap-1 h-[46px]"
+                    >
+                      <Plus className="w-4 h-4" /> Neu
+                    </button>
+                  )}
+                </div>
+
+                {isNewCategoryMode && (
+                  <div className="p-4 bg-white rounded-xl border border-indigo-100 space-y-3 shadow-inner animate-fadeIn">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <h4 className="text-sm font-bold text-indigo-900">Neue Kategorie anlegen</h4>
+                      <button 
+                        type="button" 
+                        onClick={() => setIsNewCategoryMode(false)}
+                        className="text-xs text-slate-400 hover:text-slate-600"
+                      >
+                        Abbrechen
+                      </button>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-500 mb-1">Name (DE) 🇩🇪</label>
+                        <input
+                          type="text"
+                          value={newCategoryData.translations.de}
+                          onChange={(e) => setNewCategoryData({
+                            translations: { ...newCategoryData.translations, de: e.target.value }
+                          })}
+                          className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                          placeholder="z.B. Teigwaren"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-500 mb-1">Name (FR) 🇫🇷</label>
+                        <input
+                          type="text"
+                          value={newCategoryData.translations.fr}
+                          onChange={(e) => setNewCategoryData({
+                            translations: { ...newCategoryData.translations, fr: e.target.value }
+                          })}
+                          className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                          placeholder="z.B. Pâtes"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-500 mb-1">Name (EN) 🇬🇧</label>
+                        <input
+                          type="text"
+                          value={newCategoryData.translations.en}
+                          onChange={(e) => setNewCategoryData({
+                            translations: { ...newCategoryData.translations, en: e.target.value }
+                          })}
+                          className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                          placeholder="z.B. Pasta"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end pt-2">
+                      <button
+                        type="button"
+                        onClick={handleCreateCategory}
+                        className="px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition-all"
+                      >
+                        Kategorie speichern
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Name */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    {t('productCatalog.modal.name')}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                    placeholder={t('productCatalog.modal.namePlaceholder')}
-                  />
-                </div>
-
-                {/* Category */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    {t('productCatalog.modal.category')}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.categoryName}
-                    onChange={(e) => setFormData({ ...formData, categoryName : e.target.value })}
-                    className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                    placeholder={t('productCatalog.modal.categoryPlaceholder')}
-                  />
-                </div>
-
-                {/* Target Weight */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
                     {t('productCatalog.modal.weight')}
@@ -493,7 +705,6 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   />
                 </div>
 
-                {/* Tolerance */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
                     {t('productCatalog.modal.toleranceLabel')}
@@ -509,10 +720,9 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   />
                 </div>
 
-                {/* Icon */}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                   {t('productCatalog.modal.icon')}
+                    {t('productCatalog.modal.icon')}
                   </label>
                   <input
                     type="text"
@@ -525,8 +735,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   />
                 </div>
 
-                {/* Color */}
-                <div>
+                <div className="md:col-span-2">
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
                     {t('productCatalog.modal.color')}
                   </label>
@@ -544,23 +753,8 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 </div>
               </div>
 
-              {/* Description */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  {t('productCatalog.modal.description')}
-                </label>
-                <textarea
-                  required
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all resize-none"
-                  rows={3}
-                  placeholder="z.B. Premium Arabica Kaffeebohnen"
-                />
-              </div>
-
               {/* Preview */}
-              <div className="border-t border-slate-200 pt-4">
+              <div className="border-t border-slate-200 pt-4 mt-6">
                 <label className="block text-sm font-semibold text-slate-700 mb-3">
                   {t('productCatalog.modal.preview')}
                 </label>
@@ -568,9 +762,11 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   <div className="flex items-center gap-3">
                     <div className="text-4xl">{formData.icon}</div>
                     <div>
-                      <h3 className="text-lg font-bold text-white">{formData.name || 'Produktname'}</h3>
+                      <h3 className="text-lg font-bold text-white">
+                        {formData.translations[activeFormTab].name || formData.translations['de'].name || 'Produktname'}
+                      </h3>
                       <span className="text-xs text-white/80 bg-black/20 px-2 py-0.5 rounded-full">
-                        {formData.categoryName || 'Kategorie'}
+                        {getCategoryNameById(formData.categoryId)}
                       </span>
                     </div>
                   </div>
@@ -589,7 +785,6 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 <button
                   type="submit"
                   className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl font-semibold hover:from-indigo-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98]"
-                  onClick={() => editingProduct ? console.log("Editing existing product") : console.log("Creating new product")}
                 >
                   {editingProduct ? t('productCatalog.modal.save') : t('productCatalog.modal.create')}
                 </button>
