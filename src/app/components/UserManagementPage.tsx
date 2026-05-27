@@ -25,6 +25,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [emailError, setEmailError] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -80,8 +81,16 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
       setEmailError(t('userManagement.modal.emailError'));
       return;
     }
+
+    if (formData.password && formData.password.length < 6) {
+      setErrorMessage(t('userManagement.modal.passwordError'));
+      setIsLoading(false);
+      return;
+    }
     setEmailError('');
     setIsLoading(true);
+
+    
     
     try {
       if (editingUser) {
@@ -99,6 +108,8 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
               ? { ...u, username: formData.name, email: formData.email, role: formData.role, language: formData.language }
               : u
           ));
+        } else if (response.status === 400) {
+          setErrorMessage(t('userManagement.modal.updateError'));
         }
       } else {
         const response = await api.post('/api/users', {
@@ -124,6 +135,8 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
       closeModal();
     } catch (error) {
       console.error('Error:', error);
+      setErrorMessage(t('userManagement.modal.createError'));
+      setTimeout(() => setErrorMessage(''), 5000);
     } finally {
       setIsLoading(false);
     }
@@ -349,9 +362,15 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
             </div>
 
             {/* Modal Body (Scrollable) */}
+            
             <div className="p-6 overflow-y-auto">
               <form id="user-form" onSubmit={handleSubmit} className="space-y-4">
                 <div>
+                  {errorMessage && (
+                <div className="mb-4 p-3 bg-red-100 text-red-700 rounded">
+                  {errorMessage}
+                </div>
+              )}
                   <label className="block text-sm font-semibold text-slate-700 mb-2">{t('userManagement.modal.name')}</label>
                   <input
                     type="text"

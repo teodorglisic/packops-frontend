@@ -214,7 +214,10 @@
       "cancel": "Annuler",
       "saving": "Enregistrement...",
       "save": "Enregistrer",
-      "create": "Créer"
+      "create": "Créer",
+      "updateError": "Erreur lors de la mise à jour de l'utilisateur. Veuillez réessayer plus tard.",
+      "createError": "Erreur lors de la création de l'utilisateur. Veuillez réessayer plus tard.",
+      "passwordError": "Le nouveau mot de passe doit comporter au moins 6 caractères"
     }
   },
   "statisticsPage": {

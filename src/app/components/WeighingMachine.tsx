@@ -622,6 +622,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                   {messageLog.length === 0 ? (
                     <div className="text-slate-400 text-sm text-center mt-4">{t('weighingMachine.logs.empty')}</div>
                   ) : (
+                    console.log("Rendering message log:", messageLog),
                     messageLog.map((log, index) => (
                       <div key={index} className="flex gap-2 text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                         <span className="text-slate-400 font-mono shrink-0 mt-0.5">{log.time}</span>

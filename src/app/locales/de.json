@@ -214,7 +214,10 @@
       "cancel": "Abbrechen",
       "saving": "Speichert...",
       "save": "Speichern",
-      "create": "Erstellen"
+      "create": "Erstellen",
+      "updateError": "Fehler beim Aktualisieren des Benutzers. Bitte versuchen Sie es später erneut.",
+      "createError": "Fehler beim Erstellen des Benutzers. Bitte versuchen Sie es später erneut.",
+      "passwordError": "Neues Passwort muss mindestens 6 Zeichen lang sein"
     }
   },
   "statisticsPage": {

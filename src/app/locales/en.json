@@ -214,7 +214,10 @@
       "cancel": "Cancel",
       "saving": "Saving...",
       "save": "Save",
-      "create": "Create"
+      "create": "Create",
+      "updateError": "Error updating user. Please try again later.",
+      "createError": "Error creating user. Please try again later.",
+      "passwordError": "New password must be at least 6 characters long"
     }
   },
   "statisticsPage": {
