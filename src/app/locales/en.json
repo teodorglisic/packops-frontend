@@ -114,7 +114,7 @@
     "messages": {
       "fillAllFields": "All fields must be filled",
       "passwordsNotMatch": "Passwords do not match",
-      "passwordLength": "New password must be at least 8 characters long",
+      "passwordLength": "New password must be at least 6 characters long",
       "passwordSuccess": "Password successfully updated!",
       "wrongPasswordOrPermission": "Current password is wrong or you don't have permission",
       "passwordUpdateFailed": "Password could not be updated"

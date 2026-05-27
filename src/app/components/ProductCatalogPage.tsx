@@ -1,3 +1,8 @@
+/**
+ * Mockup in Figma erstellt von: Mladen R.
+ * Extraktion des Codes, Erweiterungen und Anbindung an das Backend: Teodor G.
+ */
+
 import { useState, useEffect } from 'react';
 import { Package, Search, CheckCircle, Scale, Sliders, Info, Plus, Edit2, Trash2, X, RefreshCw } from 'lucide-react';
 import api from '../api';
@@ -500,7 +505,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
         )}
 
         <div className="mt-6 text-sm text-slate-500 text-center">
-          {filteredProducts.length} von {products.length} Produkt{products.length !== 1 ? 'en' : ''}
+          {t('productCatalog.productCount', { filtered: filteredProducts.length, total: products.length })}
         </div>
       </div>
 

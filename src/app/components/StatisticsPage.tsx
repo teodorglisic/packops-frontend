@@ -1,3 +1,9 @@
+/**
+ * Mockup in Figma erstellt von: Mladen R.
+ * Extraktion des Codes, Erweiterungen und Anbindung an das Backend: Teodor G.
+ */
+
+
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, TrendingDown, Target, AlertTriangle, PackageCheck, Activity, Clock } from 'lucide-react';

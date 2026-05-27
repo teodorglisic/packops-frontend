@@ -1,3 +1,7 @@
+/**
+ * Erstellt von: Teodor Glisic
+ */
+
 import axios from 'axios';
 
 // Create a custom Axios instance
