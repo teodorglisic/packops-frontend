@@ -1,3 +1,7 @@
+/**
+ * Erstellt von: Teodor Glisic
+ */
+
 import { CheckCircle, X } from 'lucide-react';
 import { useState } from 'react';
 
