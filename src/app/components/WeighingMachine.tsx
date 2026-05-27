@@ -35,7 +35,8 @@ interface ProcessStatusData {
   maxUnits: number;
   maxIterationsForReject: number;
   deadlocksDetected: number;
-  recentMessage: string;
+  // ANGEPASST: recentMessage ist nun ein Objekt mit den Sprachen
+  recentMessage: Record<string, string>; 
   bufferBuckets?: BucketSnapshot[];
   weighingBuckets?: BucketSnapshot[];
   memoryBuckets?: BucketSnapshot[];
@@ -99,7 +100,7 @@ const BucketView = ({
 };
 
 export default function WeighingMachine({ loginData, userData, users, products, setProducts, language, categories, refreshProducts, refreshCategories }: { loginData: any; userData: any; users: User[]; products: Product[]; setProducts: (products: Product[]) => void; language: string; categories: any[]; refreshProducts: () => void; refreshCategories: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   
   const [isRunning, setIsRunning] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('home');
@@ -115,7 +116,9 @@ export default function WeighingMachine({ loginData, userData, users, products, 
   
   const [process, setProcess] = useState<any>(null);
   const [statusData, setStatusData] = useState<ProcessStatusData | null>(null);
-  const [messageLog, setMessageLog] = useState<{time: string, msg: string}[]>([]);
+  
+  // ANGEPASST: messageLog speichert nun Record<string, string> für die Übersetzungen
+  const [messageLog, setMessageLog] = useState<{time: string, msg: Record<string, string>}[]>([]);
   const [recentPackages, setRecentPackages] = useState<PackageUnit[]>([]);
 
   const prevMessageRef = useRef<string>('');
@@ -137,9 +140,9 @@ export default function WeighingMachine({ loginData, userData, users, products, 
     if (savedProductName && savedProductName !== 'undefined') setSelectedProductName(savedProductName);
   }, [activeTab]);
 
-   const getTranslationForLanguage = (product: Product, languageCode: string) => {
+  const getTranslationForLanguage = (product: Product, languageCode: string) => {
     const translation = product.translations.find(t => t.languageCode === languageCode);
-    return { name: translation.name, description: translation.description }
+    return { name: translation?.name || '', description: translation?.description || '' }
   };
 
   const handleProductSelect = (product: Product) => {
@@ -176,14 +179,19 @@ export default function WeighingMachine({ loginData, userData, users, products, 
         maxIterationsForReject: maxAttempts
       };
 
-      console.log("Starting machine with payload:", startPayload);
-
       api.post("/api/process/start", startPayload)
         .then(response => {
           if (response.status === 200) {
             setIsRunning(true);
             setProcess(response.data);
-            setMessageLog([{ time: new Date().toLocaleTimeString(), msg: t('weighingMachine.messages.machineStarted') }]);
+            
+            // ANGEPASST: Manuelles Start-Event als mehrsprachiges Objekt
+            setMessageLog([{ time: new Date().toLocaleTimeString(), msg: {
+              de: 'Maschine gestartet',
+              fr: 'Machine démarrée',
+              en: 'Machine started'
+            } }]);
+            
             setRecentPackages([]);
             fetchStatus(response.data.processId);
           }
@@ -207,7 +215,13 @@ export default function WeighingMachine({ loginData, userData, users, products, 
             setIsRunning(false);
             setProcess(null);
             setStatusData(prev => prev ? { ...prev, status: "STOPPED" } : null);
-            addLogMessage(t('weighingMachine.messages.machineStopped'));
+            
+            // ANGEPASST: Manuelles Stopp-Event als mehrsprachiges Objekt
+            addLogMessage({
+              de: 'Maschine gestoppt',
+              fr: 'Machine arrêtée',
+              en: 'Machine stopped'
+            });
           }
         })
         .catch(error => {
@@ -217,7 +231,8 @@ export default function WeighingMachine({ loginData, userData, users, products, 
     }
   };
 
-  const addLogMessage = (msg: string) => {
+  // ANGEPASST: Erwartet nun Record<string, string>
+  const addLogMessage = (msg: Record<string, string>) => {
     setMessageLog(prev => [{ time: new Date().toLocaleTimeString(), msg }, ...prev].slice(0, 8));
   };
 
@@ -227,10 +242,14 @@ export default function WeighingMachine({ loginData, userData, users, products, 
         if (response.status === 200) {
           const data: ProcessStatusData = response.data;
           setStatusData(data);
-          
-          if (data.recentMessage && data.recentMessage !== prevMessageRef.current) {
-            addLogMessage(data.recentMessage);
-            prevMessageRef.current = data.recentMessage;
+          console.log("Status data:", response.data);
+          if (data.recentMessage) {
+            // ANGEPASST: Wir vergleichen den deutschen String, um zu prüfen ob es eine NEUE Nachricht ist
+            const currentMsgDe = data.recentMessage['de'];
+            if (currentMsgDe && currentMsgDe !== prevMessageRef.current) {
+              addLogMessage(data.recentMessage);
+              prevMessageRef.current = currentMsgDe;
+            }
           }
           
           if (data.status === "FINISHED" || data.status === "STOPPED") {
@@ -622,13 +641,18 @@ export default function WeighingMachine({ loginData, userData, users, products, 
                   {messageLog.length === 0 ? (
                     <div className="text-slate-400 text-sm text-center mt-4">{t('weighingMachine.logs.empty')}</div>
                   ) : (
-                    console.log("Rendering message log:", messageLog),
-                    messageLog.map((log, index) => (
-                      <div key={index} className="flex gap-2 text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                        <span className="text-slate-400 font-mono shrink-0 mt-0.5">{log.time}</span>
-                        <span className="text-slate-700 font-medium leading-tight">{log.msg}</span>
-                      </div>
-                    ))
+                    messageLog.map((log, index) => {
+                      // ANGEPASST: Dynamisches Abrufen des passenden Textes basierend auf der aktuellen Sprache
+                      const currentLang = i18n.language.substring(0, 2);
+                      const localizedMsg = log.msg[currentLang] || log.msg['de'] || 'Unbekannte Nachricht';
+
+                      return (
+                        <div key={index} className="flex gap-2 text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100 animate-fadeIn">
+                          <span className="text-slate-400 font-mono shrink-0 mt-0.5">{log.time}</span>
+                          <span className="text-slate-700 font-medium leading-tight">{localizedMsg}</span>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               </div>

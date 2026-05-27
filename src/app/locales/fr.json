@@ -114,7 +114,7 @@
     "messages": {
       "fillAllFields": "Tous les champs doivent être remplis",
       "passwordsNotMatch": "Les mots de passe ne correspondent pas",
-      "passwordLength": "Le nouveau mot de passe doit comporter au moins 8 caractères",
+      "passwordLength": "Le nouveau mot de passe doit comporter au moins 6 caractères",
       "passwordSuccess": "Mot de passe mis à jour avec succès !",
       "wrongPasswordOrPermission": "Le mot de passe actuel est incorrect ou vous n'avez pas la permission requise",
       "passwordUpdateFailed": "Échec de la mise à jour du mot de passe"

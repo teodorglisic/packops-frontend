@@ -500,7 +500,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
         )}
 
         <div className="mt-6 text-sm text-slate-500 text-center">
-          {filteredProducts.length} von {products.length} Produkt{products.length !== 1 ? 'en' : ''}
+          {t('productCatalog.productCount', { filtered: filteredProducts.length, total: products.length })}
         </div>
       </div>
 

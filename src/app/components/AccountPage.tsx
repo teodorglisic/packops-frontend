@@ -43,7 +43,7 @@ export function AccountPage({ loginData, userData }: { loginData: any; userData:
       return;
     }
 
-    if (newPassword.length < 8) {
+    if (newPassword.length < 6) {
       setPasswordError(t('accountPage.messages.passwordLength'));
       return;
     }
