@@ -1,3 +1,8 @@
+/**
+ * Mockup in Figma erstellt von: Mladen R.
+ * Extraktion des Codes, Erweiterungen und Anbindung an das Backend: Teodor G.
+ */
+
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { User, Lock, Mail, Calendar, CheckCircle, Shield, Settings as SettingsIcon, Eye, LogOut, KeyRound, AlertTriangle, Clock } from 'lucide-react';

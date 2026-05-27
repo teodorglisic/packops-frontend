@@ -1,3 +1,8 @@
+/**
+ * Mockup in Figma erstellt von: Mladen R.
+ * Extraktion des Codes, Erweiterungen und Anbindung an das Backend: Teodor G.
+ */
+
 import { useState, useEffect } from 'react';
 import { Package, Search, CheckCircle, Scale, Sliders, Info, Plus, Edit2, Trash2, X, RefreshCw } from 'lucide-react';
 import api from '../api';
