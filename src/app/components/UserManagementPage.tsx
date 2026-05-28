@@ -125,7 +125,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
           language: formData.language,
         });
 
-        if (response.status === 201) {
+        if (response.status === 201  || response.status === 200) {
           setUsers([...users, {
             userId: response.data?.userId || Date.now(),
             username: formData.name, 
