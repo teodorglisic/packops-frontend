@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { User, Lock, Mail, Calendar, CheckCircle, Shield, Settings as SettingsIcon, Eye, LogOut, KeyRound, AlertTriangle, Clock } from 'lucide-react';
 import api from '../api';
 
-export function AccountPage({ loginData, userData }: { loginData: any; userData: any }) {
+export function AccountPage({ userData }: { userData: any }) {
   const { t, i18n } = useTranslation();
   
   const [oldPassword, setOldPassword] = useState('');

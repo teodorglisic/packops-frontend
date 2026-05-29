@@ -12,18 +12,8 @@ import axios from 'axios';
 import api from './api';
 import type { Product } from './components/ProductCatalogPage';
 
-import { AlertTriangle } from 'lucide-react'; // NEU: Icon für den Offline-Screen
-import { set } from 'react-hook-form';
 import i18n from './translation';
-
-interface User {
-  userId?: number;
-  username: string;
-  email: string;
-  role: string;
-  createdAt: string;
-  lastLogin?: string;
-}
+import type { User } from './components/UserManagementPage';
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -93,7 +83,7 @@ useEffect(() => {
         .catch(error => {
           console.error("Unerwartete Server-Antwort:", error);
           setServerAvailable(false);
-          setTimeout(() => {window.location.reload();}, 5000); // Seite neu laden, um den Offline-Screen anzuzeigen
+          setTimeout(() => {window.location.replace("http://localhost:3000/");}, 5000); // Seite neu laden, um den Offline-Screen anzuzeigen
         });
     };
 
@@ -250,7 +240,7 @@ useEffect(() => {
           element={
             isLoggedIn ? (
               <div className="size-full">
-                <WeighingMachine loginData={loginData} userData={userData} users={users} products={products} setProducts={setProducts} language={language} categories={categories} refreshProducts={fetchProducts} refreshCategories={fetchCategories} />
+                <WeighingMachine userData={userData} users={users} products={products} setProducts={setProducts} language={language || 'de'} categories={categories} refreshProducts={fetchProducts} refreshCategories={fetchCategories} />
               </div>
             ) : (
               <Navigate to="/account" replace />

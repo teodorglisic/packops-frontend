@@ -5,12 +5,12 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Users, Plus, Edit2, Trash2, X, Shield, Eye, Settings as SettingsIcon, Search, Loader, Globe, CheckCircle } from 'lucide-react';
+import { Users, User as UserIcon, Plus, Edit2, Trash2, X, Shield, Eye, Settings as SettingsIcon, Search, Loader, Globe, CheckCircle } from 'lucide-react';
 import api from '../api';
 
 type UserRole = 'Admin' | 'Operator' | 'Viewer';
 
-interface User {
+export interface User {
   userId?: number;
   username: string;
   email: string;
@@ -163,7 +163,7 @@ export function UserManagementPage({ users: initialUsers }: { users: User[] }) {
       case 'admin': return <Shield className="w-4 h-4" />;
       case 'operator': return <SettingsIcon className="w-4 h-4" />;
       case 'viewer': return <Eye className="w-4 h-4" />;
-      default: return <User className="w-4 h-4" />;
+      default: return <UserIcon className="w-4 h-4" />;
     }
   };
 

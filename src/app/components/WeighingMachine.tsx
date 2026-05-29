@@ -5,25 +5,16 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Home, User, BarChart3, Play, Square, Target, Scale, Users, Package, Shuffle, AlertTriangle, Activity, ListOrdered, ArrowDown, Check, Info, Sliders, Lock, X } from 'lucide-react';
+import { Home, User as UserIcon, BarChart3, Play, Square, Target, Scale, Users, Package, AlertTriangle, Activity, ListOrdered, ArrowDown, Check, Info, Sliders, Lock, X } from 'lucide-react';
 import { AccountPage } from './AccountPage';
 import { StatisticsPage } from './StatisticsPage';
-import { UserManagementPage } from './UserManagementPage';
+import { UserManagementPage, type User } from './UserManagementPage';
 import { ProductCatalogPage } from './ProductCatalogPage';
 import type { Product } from './ProductCatalogPage';
 import api from '../api';
 import ErrorMessage from './ErrorMessage';
 
 type TabType = 'home' | 'account' | 'statistics' | 'usermanagement' | 'products';
-
-interface User {
-  userId?: number;
-  username: string;
-  email: string;
-  role: string;
-  createdAt: string;
-  lastLogin?: string;
-}
 
 interface BucketSnapshot {
   bucketNr: number;
@@ -104,7 +95,7 @@ const BucketView = ({
   );
 };
 
-export default function WeighingMachine({ loginData, userData, users, products, setProducts, language, categories, refreshProducts, refreshCategories }: { loginData: any; userData: any; users: User[]; products: Product[]; setProducts: (products: Product[]) => void; language: string; categories: any[]; refreshProducts: () => void; refreshCategories: () => void }) {
+export default function WeighingMachine({ userData, users, products, setProducts, language, categories, refreshProducts, refreshCategories }: { userData: any; users: User[]; products: Product[]; setProducts: (products: Product[]) => void; language: string; categories: any[]; refreshProducts: () => void; refreshCategories: () => void }) {
   const { t, i18n } = useTranslation();
   
   const [isRunning, setIsRunning] = useState(false);
@@ -229,7 +220,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
             });
           }
         })
-        .catch(error => {
+        .catch(() => {
           setErrorMessage(t('weighingMachine.messages.stopError'));
           setTimeout(() => setErrorMessage(''), 5000);
         });
@@ -278,8 +269,8 @@ export default function WeighingMachine({ loginData, userData, users, products, 
   };
 
   useEffect(() => {
-    let statusIntervalId: NodeJS.Timeout;
-    let detailIntervalId: NodeJS.Timeout;
+    let statusIntervalId: any;
+    let detailIntervalId: any;
     
     if (isRunning && (process?.processId || statusData?.processId)) {
       const currentId = process?.processId || statusData?.processId;
@@ -301,7 +292,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
 
 
   useEffect(() => {
-    let intervalId: NodeJS.Timeout;
+    let intervalId: any;
     if (!isRunning) {
       intervalId = setInterval(() => {
         api.get("/api/process/active").then(response => {
@@ -310,7 +301,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
             setProcess(response.data);
             fetchStatus(response.data.processId);
           }
-        }).catch(error => {
+        }).catch(() => {
         });
       }, 2000);
     }
@@ -337,7 +328,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
     ...(!isViewer ? [{ id: 'products' as TabType, icon: Package, label: t('weighingMachine.tabs.products') }] : []),
     { id: 'statistics' as TabType, icon: BarChart3, label: t('weighingMachine.tabs.statistics') },
     ...(userRole === 'ADMIN' ? [{ id: 'usermanagement' as TabType, icon: Users, label: t('weighingMachine.tabs.users') }] : []),
-    { id: 'account' as TabType, icon: User, label: t('weighingMachine.tabs.account') }
+    { id: 'account' as TabType, icon: UserIcon, label: t('weighingMachine.tabs.account') }
   ];
   
   // Infinity calculation logic
@@ -377,7 +368,7 @@ export default function WeighingMachine({ loginData, userData, users, products, 
         </nav>
       </header>
 
-      {activeTab === 'account' ? <AccountPage loginData={loginData} userData={userData} /> :
+      {activeTab === 'account' ? <AccountPage userData={userData} /> :
        activeTab === 'usermanagement' ? <UserManagementPage users={users} /> :
       activeTab === 'products' ? <ProductCatalogPage selectedProductId={selectedProductId} onProductSelect={handleProductSelect} products={products} setProducts={setProducts} role={userData?.role} language={language} categories={categories} refreshProducts={refreshProducts} refreshCategories={refreshCategories} /> :
        activeTab === 'statistics' ? <StatisticsPage /> :

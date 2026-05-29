@@ -21,7 +21,7 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    lng: sessionStorage.getItem('language'),
+    lng: sessionStorage.getItem('language') || undefined,
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false 
