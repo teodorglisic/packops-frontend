@@ -58,7 +58,9 @@ const BucketView = ({
   maxIter?: number,
   isSelected?: boolean
 }) => {
-  if (!data) return <div className="w-12 h-14 bg-slate-100 rounded-b-xl border border-slate-200"></div>;
+  const sizeClasses = 'w-full aspect-[6/7]';
+
+  if (!data) return <div className={`${sizeClasses} bg-slate-100 rounded-b-xl border border-slate-200`}></div>;
 
   const isFull = !data.empty;
   const isDeadlocked = data.iterations >= maxIter;
@@ -77,13 +79,13 @@ const BucketView = ({
   }
 
   return (
-    <div className={`w-12 h-14 rounded-b-xl rounded-t-sm flex flex-col items-center justify-center relative transition-all duration-300 ${bgClass}`}>
+    <div className={`${sizeClasses} rounded-b-xl rounded-t-sm flex flex-col items-center justify-center relative transition-all duration-300 ${bgClass}`}>
       {isSelected ? (
-        <Check className="w-6 h-6 text-emerald-500 animate-bounce" strokeWidth={3} />
+        <Check className="w-2/3 h-2/3 text-emerald-500 animate-bounce" strokeWidth={3} />
       ) : isFull ? (
-        <span className={`font-bold text-xs ${textClass}`}>{data.weight}g</span>
+        <span className={`font-bold text-[8px] sm:text-[9px] md:text-xs lg:text-sm xl:text-base 2xl:text-lg ${textClass}`}>{data.weight}g</span>
       ) : (
-        <span className="text-[10px] text-slate-300">-</span>
+        <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs xl:text-sm 2xl:text-base text-slate-300">-</span>
       )}
 
       {type === 'memory' && data.iterations > 0 && !isSelected && (
@@ -312,6 +314,33 @@ export default function WeighingMachine({ userData, users, products, setProducts
     };
   }, [isRunning]);
 
+  // Synchronize process parameters to local state when an active process is running
+  useEffect(() => {
+    if (process) {
+      if (process.targetWeight) setTargetWeight(process.targetWeight);
+      if (process.tolerance) setTolerance(process.tolerance);
+      if (process.maxUnits !== undefined) setMaxPortions(process.maxUnits);
+      if (process.maxIterationsForReject) setMaxAttempts(process.maxIterationsForReject);
+
+      const activeProdId = process.productConfigurationId?.toString();
+      setSelectedProductId(activeProdId || undefined);
+    }
+  }, [process]);
+
+  // Dynamically resolve product name and keep it in sync with language / product changes
+  useEffect(() => {
+    if (selectedProductId) {
+      const prod = products.find(p => p.id?.toString() === selectedProductId);
+      if (prod) {
+        setSelectedProductName(getTranslationForLanguage(prod, language).name);
+      } else {
+        setSelectedProductName(`Product #${selectedProductId}`);
+      }
+    } else {
+      setSelectedProductName('Manuell');
+    }
+  }, [selectedProductId, products, language]);
+
   const userRole = userData?.role?.toUpperCase() || '';
   const hasPermission = userRole === 'ADMIN' || userRole === 'OPERATOR';
   const hasProduct = selectedProductId !== undefined && selectedProductId !== null && selectedProductId !== '' && selectedProductId !== 'undefined';
@@ -452,7 +481,7 @@ export default function WeighingMachine({ userData, users, products, setProducts
                   </div>
 
                   <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 flex-1 min-h-[350px]">
-                    <div className="xl:col-span-2 bg-white rounded-2xl shadow-md border border-slate-100 p-6 flex flex-col relative overflow-hidden">
+                    <div className="xl:col-span-2 bg-white rounded-2xl shadow-md border border-slate-100 p-6 flex flex-col">
                       <div className="flex justify-between items-center mb-6">
                         <div className="text-slate-700 font-bold text-lg flex items-center gap-2">
                           <ArrowDown className="w-5 h-5 text-indigo-500" />
@@ -466,11 +495,14 @@ export default function WeighingMachine({ userData, users, products, setProducts
                         </div>
                       </div>
 
-                      <div className="w-full bg-slate-50 rounded-xl border border-slate-100 p-4">
-                        <div className="flex flex-wrap justify-center gap-3 pb-2">
+                      <div className="w-full h-full bg-slate-50 rounded-xl border border-slate-100 p-2 sm:p-4">
+                        <div className="grid grid-cols-8 gap-1 sm:gap-2 md:gap-3 lg:gap-4 pb-2">
                           {[0, 1, 2, 3, 4, 5, 6, 7].map((channelIndex) => (
-                            <div key={channelIndex} className="flex flex-col items-center gap-1.5 p-2 bg-white rounded-lg shadow-sm border border-slate-100">
-                              <div className="text-[10px] font-bold text-slate-400 mb-1">{t('weighingMachine.liveView.channel')} {channelIndex + 1}</div>
+                            <div key={channelIndex} className="flex flex-col items-center gap-1 sm:gap-1.5 md:gap-2 p-1 sm:p-2 md:p-3 bg-white rounded-lg shadow-sm border border-slate-100 max-w-[150px] mx-auto w-full">
+                              <div className="text-[9px] sm:text-[10px] md:text-xs lg:text-sm font-bold text-slate-400 mb-1 text-center">
+                                <span className="hidden sm:inline">{t('weighingMachine.liveView.channel')} </span>
+                                {channelIndex + 1}
+                              </div>
 
                               <BucketView
                                 type="buffer"
@@ -480,19 +512,23 @@ export default function WeighingMachine({ userData, users, products, setProducts
                                 type="weigh"
                                 data={statusData?.weighingBuckets?.[channelIndex]}
                               />
-                              <div className="flex gap-1.5 mt-2">
-                                <BucketView
-                                  type="memory"
-                                  data={statusData?.memoryBuckets?.[channelIndex * 2]}
-                                  maxIter={statusData?.maxIterationsForReject || maxAttempts}
-                                  isSelected={statusData?.recentSelectedBuckets?.includes(statusData?.memoryBuckets?.[channelIndex * 2]?.bucketNr ?? -1)}
-                                />
-                                <BucketView
-                                  type="memory"
-                                  data={statusData?.memoryBuckets?.[channelIndex * 2 + 1]}
-                                  maxIter={statusData?.maxIterationsForReject || maxAttempts}
-                                  isSelected={statusData?.recentSelectedBuckets?.includes(statusData?.memoryBuckets?.[channelIndex * 2 + 1]?.bucketNr ?? -1)}
-                                />
+                              <div className="flex w-full gap-1 sm:gap-1.5 mt-1.5 sm:mt-2">
+                                <div className="flex-1 min-w-0">
+                                  <BucketView
+                                    type="memory"
+                                    data={statusData?.memoryBuckets?.[channelIndex * 2]}
+                                    maxIter={statusData?.maxIterationsForReject || maxAttempts}
+                                    isSelected={statusData?.recentSelectedBuckets?.includes(statusData?.memoryBuckets?.[channelIndex * 2]?.bucketNr ?? -1)}
+                                  />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <BucketView
+                                    type="memory"
+                                    data={statusData?.memoryBuckets?.[channelIndex * 2 + 1]}
+                                    maxIter={statusData?.maxIterationsForReject || maxAttempts}
+                                    isSelected={statusData?.recentSelectedBuckets?.includes(statusData?.memoryBuckets?.[channelIndex * 2 + 1]?.bucketNr ?? -1)}
+                                  />
+                                </div>
                               </div>
                             </div>
                           ))}
@@ -600,12 +636,12 @@ export default function WeighingMachine({ userData, users, products, setProducts
                           onClick={(isStartDisabled || isStopDisabled) ? undefined : toggleMachine}
                           disabled={isStartDisabled || isStopDisabled}
                           className={`w-full py-5 rounded-xl font-bold text-xl text-white shadow-lg transition-all transform flex items-center justify-center gap-3 ${isRunning
-                              ? isStopDisabled
-                                ? 'bg-slate-300 cursor-not-allowed shadow-none'
-                                : 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/30 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
-                              : isStartDisabled
-                                ? 'bg-slate-300 cursor-not-allowed shadow-none'
-                                : 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/30 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
+                            ? isStopDisabled
+                              ? 'bg-slate-300 cursor-not-allowed shadow-none'
+                              : 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/30 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
+                            : isStartDisabled
+                              ? 'bg-slate-300 cursor-not-allowed shadow-none'
+                              : 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/30 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
                             }`}
                         >
                           {isRunning ? (

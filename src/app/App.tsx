@@ -32,7 +32,9 @@ export default function App() {
 
   // NEU: Status für die Server-Erreichbarkeit
   const [serverAvailable, setServerAvailable] = useState<boolean | null>(null);
-
+  useEffect(() => {
+    sessionStorage.clear()
+  }, [])
   /*  // --- NEU: Heartbeat / Ping Check ---
    useEffect(() => {
      let isCurrentlyDisconnected = false;
@@ -70,7 +72,7 @@ export default function App() {
    }, []);
    // ------------------------------------ */
 
-useEffect(() => {
+  useEffect(() => {
     const checkServerAvailability = () => {
       axios.get("/api/ping")
         .then(response => {
@@ -83,7 +85,7 @@ useEffect(() => {
         .catch(error => {
           console.error("Unerwartete Server-Antwort:", error);
           setServerAvailable(false);
-          setTimeout(() => {window.location.replace("http://localhost:3000/");}, 5000); // Seite neu laden, um den Offline-Screen anzuzeigen
+          setTimeout(() => { window.location.reload(); }, 5000); // Seite neu laden, um den Offline-Screen anzuzeigen
         });
     };
 
@@ -194,7 +196,7 @@ useEffect(() => {
     if (isLoggedIn && language) fetchCategories();
 
     const interval = setInterval(fetchCategories, 5000); // Refresh every 10 seconds
-      return () => clearInterval(interval);
+    return () => clearInterval(interval);
   }, [isLoggedIn, language]);
 
   const fetchProducts = () => {
@@ -218,8 +220,8 @@ useEffect(() => {
       return () => clearInterval(interval);
     }
   }, [isLoggedIn]);
-     
-  
+
+
   // ------------------------------
 
   return (

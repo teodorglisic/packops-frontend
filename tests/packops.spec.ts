@@ -346,4 +346,72 @@ test.describe('PackOps E2E Test Suite', () => {
     await expect(deactivateBtn).toBeVisible();
   });
 
+  // UC 8: Prozess-Synchronisation zwischen zwei Benutzern
+  test('UC 8: Prozess-Synchronisation zwischen zwei Benutzern', async ({ browser }) => {
+    // 1. Erstelle Kontext A (Admin)
+    const contextA = await browser.newContext();
+    const pageA = await contextA.newPage();
+
+    // 2. Erstelle Kontext B (Operator)
+    const contextB = await browser.newContext();
+    const pageB = await contextB.newPage();
+
+    // 3. Admin in Kontext A meldet sich an
+    await pageA.goto('http://localhost:5173/');
+    await pageA.locator('#username').fill('admin');
+    await pageA.locator('#password').fill('admin123');
+    await pageA.getByRole('button', { name: 'Sign In' }).click();
+    await expect(pageA.getByRole('button', { name: 'Home' })).toBeVisible();
+
+    // Produkt wählen
+    await pageA.getByRole('button', { name: 'Produkte' }).click();
+    await expect(pageA.getByRole('heading', { name: 'Produktkatalog' })).toBeVisible();
+    
+    // Warten, bis mindestens ein Produkt geladen und gerendert ist
+    await expect(pageA.locator('.bg-white h3').first()).toBeVisible();
+    
+    const firstProductCard = pageA.locator('.bg-white').filter({ has: pageA.locator('h3') }).first();
+    const productName = await firstProductCard.locator('h3').innerText();
+    const targetWeightText = await firstProductCard.locator('.font-mono').first().innerText();
+
+    // Produkt auswählen
+    await firstProductCard.getByRole('button', { name: 'Auswählen' }).click();
+
+    // Zurück zum Home-Tab und Prozess starten
+    await pageA.getByRole('button', { name: 'Home' }).click();
+    const startProcessBtn = pageA.getByRole('button', { name: 'Produktion Starten' });
+    await expect(startProcessBtn).toBeVisible();
+    await startProcessBtn.click();
+    await expect(pageA.getByRole('button', { name: 'Maschine Stoppen' })).toBeVisible();
+
+    // 4. Operator in Kontext B meldet sich an
+    await pageB.goto('http://localhost:5173/');
+    await pageB.locator('#username').fill('operator');
+    await pageB.locator('#password').fill('operator123');
+    await pageB.getByRole('button', { name: 'Sign In' }).click();
+    await expect(pageB.getByRole('button', { name: 'Home' })).toBeVisible();
+
+    // 5. Verifizieren, dass der Operator den aktiven Prozess sieht (Stoppen-Button sichtbar, da Prozess aktiv)
+    await expect(pageB.getByRole('button', { name: 'Maschine Stoppen' })).toBeVisible();
+
+    // Verifizieren, dass der Produktname und das Gewicht auf dem Operator-Dashboard übereinstimmen!
+    const operatorCurrentProgram = pageB.locator('.text-4xl.font-mono.font-bold').first();
+    await expect(operatorCurrentProgram).toHaveText(targetWeightText);
+
+    const operatorProductName = pageB.locator('text=' + productName).first();
+    await expect(operatorProductName).toBeVisible();
+
+    // 6. Admin in Kontext A stoppt den Prozess
+    await pageA.getByRole('button', { name: 'Maschine Stoppen' }).click();
+    await expect(pageA.getByRole('button', { name: 'Produktion Starten' })).toBeVisible();
+
+    // 7. Verifizieren, dass der Prozess auch beim Operator in Kontext B stoppt
+    await expect(pageB.getByRole('button', { name: 'Produktion Starten' })).toBeVisible();
+
+    // Aufräumen
+    await contextA.close();
+    await contextB.close();
+  });
+
 });
+
