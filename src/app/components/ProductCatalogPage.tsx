@@ -191,11 +191,11 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
       .catch(err => {
         console.warn("Backend for creating categories not ready. Using dummy creation.", err);
         // Dummy API Creation Logic matching new interface
-        const mockNewCat: Category = { 
-          id: Date.now(), 
+        const mockNewCat: Category = {
+          id: Date.now(),
           translations: [{
             languageCode: language,
-            name: newCategoryData.translations[language as keyof typeof newCategoryData.translations] || newCategoryData.translations.de 
+            name: newCategoryData.translations[language as keyof typeof newCategoryData.translations] || newCategoryData.translations.de
           }]
         };
         setAvailableCategories([...availableCategories, mockNewCat]);
@@ -208,7 +208,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const payload = {
       categoryId: formData.categoryId ? Number(formData.categoryId) : null,
       targetWeight: formData.defaultTargetWeight,
@@ -221,7 +221,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
         description: fields.description
       }))
     };
-    
+
     if (editingProduct) {
       api.put(`/api/products/${editingProduct.id}`, payload)
         .then(response => {
@@ -251,12 +251,12 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
           setTimeout(() => setErrorMessage(''), 5000);
         });
     }
-    
+
     closeModal();
   };
 
   const handleToggleStatus = (id: string) => {
-    const updatedProducts = products.map(p => 
+    const updatedProducts = products.map(p =>
       p.id === id ? { ...p, active: p.active === false ? true : false } : p
     );
     setProducts(updatedProducts);
@@ -286,23 +286,23 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
 
     const currentTranslation = getTranslationForLanguage(product, language);
     const matchesSearch = currentTranslation.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          currentTranslation.description.toLowerCase().includes(searchTerm.toLowerCase());
-    
+      currentTranslation.description.toLowerCase().includes(searchTerm.toLowerCase());
+
     const translatedCatName = getCategoryNameById(product.categoryId);
     const matchesCategory = selectedCategory === 'Alle' || translatedCatName === selectedCategory;
-    
+
     return matchesSearch && matchesCategory;
   });
 
   return (
-    <div className="min-h-[(100vh)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className="min-h-[100vh] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       <div className="max-w-7xl mx-auto">
         {errorMessage && (
           <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md">
             <ErrorMessage message={errorMessage} />
           </div>
         )}
-        
+
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2">
@@ -315,7 +315,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                 <p className="text-sm text-slate-500">{t('productCatalog.subtitle')}</p>
               </div>
             </div>
-            
+
             {isAdmin && (
               <button
                 onClick={() => openModal()}
@@ -346,11 +346,10 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
               <button
                 key={category}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-4 py-2 rounded-lg font-semibold text-sm whitespace-nowrap transition-all ${
-                  selectedCategory === category
+                className={`px-4 py-2 rounded-lg font-semibold text-sm whitespace-nowrap transition-all ${selectedCategory === category
                     ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-white shadow-lg'
                     : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200'
-                }`}
+                  }`}
               >
                 {category}
               </button>
@@ -368,11 +367,10 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
             return (
               <div
                 key={product.id}
-                className={`bg-white rounded-2xl shadow-lg border-2 transition-all relative overflow-hidden ${
-                  isSelected
+                className={`bg-white rounded-2xl shadow-lg border-2 transition-all relative overflow-hidden ${isSelected
                     ? 'border-indigo-500 ring-4 ring-indigo-100'
                     : 'border-indigo-100 hover:border-indigo-300'
-                } ${isDeactivated ? 'opacity-60 grayscale bg-slate-100' : ''}`}
+                  } ${isDeactivated ? 'opacity-60 grayscale bg-slate-100' : ''}`}
               >
                 {isDeactivated && (
                   <div className="absolute top-0 right-0 bg-slate-700 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl z-10">
@@ -382,7 +380,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
 
                 <div className={`bg-gradient-to-r ${product.color} p-4 rounded-t-2xl relative`}>
                   <div className="flex items-center justify-between">
-                    <div 
+                    <div
                       className={`flex items-center gap-3 flex-1 ${!isDeactivated ? 'cursor-pointer' : ''}`}
                       onClick={() => !isDeactivated && onProductSelect(product)}
                     >
@@ -436,17 +434,16 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                     <button
                       onClick={() => onProductSelect(product)}
                       disabled={isDeactivated}
-                      className={`flex-1 text-center py-2 rounded-lg text-xs font-semibold transition-all ${
-                        isSelected
+                      className={`flex-1 text-center py-2 rounded-lg text-xs font-semibold transition-all ${isSelected
                           ? 'bg-indigo-50 text-indigo-700'
                           : isDeactivated
                             ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                             : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       {isSelected ? t('productCatalog.activeProduct') : isDeactivated ? t('productCatalog.deactivated') : t('productCatalog.select')}
                     </button>
-                    
+
                     {isAdmin && (
                       <button
                         onClick={() => openModal(product)}
@@ -456,14 +453,13 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                         <Edit2 className="w-4 h-4" />
                       </button>
                     )}
-                    
+
                     {deleteConfirmId === product.id ? (
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleToggleStatus(product.id)}
-                          className={`px-2 py-1 text-xs text-white rounded transition-colors ${
-                            isDeactivated ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-red-500 hover:bg-red-600'
-                          }`}
+                          className={`px-2 py-1 text-xs text-white rounded transition-colors ${isDeactivated ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-red-500 hover:bg-red-600'
+                            }`}
                         >
                           ✓
                         </button>
@@ -474,15 +470,14 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                           ✕
                         </button>
                       </div>
-                    ) : ( 
+                    ) : (
                       isAdmin && (
                         <button
                           onClick={() => setDeleteConfirmId(product.id)}
-                          className={`p-2 rounded-lg transition-colors ${
-                            isDeactivated 
-                              ? 'text-emerald-600 hover:bg-emerald-50' 
+                          className={`p-2 rounded-lg transition-colors ${isDeactivated
+                              ? 'text-emerald-600 hover:bg-emerald-50'
                               : 'text-red-600 hover:bg-red-50'
-                          }`}
+                            }`}
                           title={isDeactivated ? t('productCatalog.restore') : t('productCatalog.delete')}
                         >
                           {isDeactivated ? <RefreshCw className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
@@ -513,7 +508,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            
+
             <div className="flex items-center justify-between p-6 border-b border-slate-200 sticky top-0 bg-white rounded-t-2xl z-10">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center">
@@ -532,7 +527,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              
+
               {/* Übersetzungs-Tabs */}
               <div className="col-span-1 md:col-span-2 border-b border-slate-200 pb-2 mb-2">
                 <div className="flex gap-2">
@@ -541,11 +536,10 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                       key={lang}
                       type="button"
                       onClick={() => setActiveFormTab(lang)}
-                      className={`px-4 py-2 font-semibold text-sm rounded-t-xl transition-all border-b-2 ${
-                        activeFormTab === lang
+                      className={`px-4 py-2 font-semibold text-sm rounded-t-xl transition-all border-b-2 ${activeFormTab === lang
                           ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
                           : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
-                      }`}
+                        }`}
                     >
                       {lang.toUpperCase()} {lang === 'de' && '🇩🇪'} {lang === 'fr' && '🇫🇷'} {lang === 'en' && '🇬🇧'}
                     </button>
@@ -561,7 +555,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   </label>
                   <input
                     type="text"
-                    required={activeFormTab === 'de'} 
+                    required={activeFormTab === 'de'}
                     value={formData.translations[activeFormTab].name}
                     onChange={(e) => setFormData({
                       ...formData,
@@ -617,7 +611,7 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                       ))}
                     </select>
                   </div>
-                  
+
                   {!isNewCategoryMode && (
                     <button
                       type="button"
@@ -633,15 +627,15 @@ export function ProductCatalogPage({ selectedProductId, onProductSelect, product
                   <div className="p-4 bg-white rounded-xl border border-indigo-100 space-y-3 shadow-inner animate-fadeIn">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                       <h4 className="text-sm font-bold text-indigo-900">Neue Kategorie anlegen</h4>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => setIsNewCategoryMode(false)}
                         className="text-xs text-slate-400 hover:text-slate-600"
                       >
                         Abbrechen
                       </button>
                     </div>
-                    
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div>
                         <label className="block text-xs font-semibold text-slate-500 mb-1">Name (DE) 🇩🇪</label>
