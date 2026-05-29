@@ -258,14 +258,6 @@ useEffect(() => {
           }
         />
 
-        <Route
-          path="/test"
-          element={
-            isLoggedIn ?
-              <WeighingMachine loginData={loginData} userData={userData} users={users} products={products} setProducts={setProducts} language={language} categories={categories} refreshProducts={fetchProducts} refreshCategories={fetchCategories} />
-              : <Navigate to="/account" replace />
-          }
-        />
         <Route path="/" element={<Navigate to="/account" replace />} />
         <Route path="*" element={<Navigate to="/account" replace />} />
       </Routes>
