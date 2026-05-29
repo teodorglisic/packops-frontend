@@ -8,7 +8,7 @@ import axios from 'axios';
 const api = axios.create({
   // If you are using Vite proxy or package.json proxy, you can leave this blank.
   // Otherwise, add your backend URL: baseURL: 'http://localhost:8080'
-  baseURL: "http://localhost:8080",
+  // baseURL: "http://localhost:8080", // Auskommentiert, damit der Nginx/Vite Proxy übernimmt
 });
 
 // Add a request interceptor
