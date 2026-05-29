@@ -78,14 +78,18 @@ const BucketView = ({
     bgClass = 'bg-emerald-50 border-emerald-400 ring-4 ring-emerald-400 ring-offset-1 scale-110 z-10 shadow-xl shadow-emerald-400/50';
   }
 
+  const fontSizeClass = type === 'memory'
+    ? 'text-[6px] sm:text-[7px] md:text-[9px] lg:text-[10px] xl:text-xs 2xl:text-sm'
+    : 'text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs xl:text-sm 2xl:text-base';
+
   return (
     <div className={`${sizeClasses} rounded-b-xl rounded-t-sm flex flex-col items-center justify-center relative transition-all duration-300 ${bgClass}`}>
       {isSelected ? (
         <Check className="w-2/3 h-2/3 text-emerald-500 animate-bounce" strokeWidth={3} />
       ) : isFull ? (
-        <span className={`font-bold text-[8px] sm:text-[9px] md:text-xs lg:text-sm xl:text-base 2xl:text-lg ${textClass}`}>{data.weight}g</span>
+        <span className={`font-bold ${fontSizeClass} ${textClass}`}>{data.weight}g</span>
       ) : (
-        <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs xl:text-sm 2xl:text-base text-slate-300">-</span>
+        <span className={`${fontSizeClass} text-slate-300`}>-</span>
       )}
 
       {type === 'memory' && data.iterations > 0 && !isSelected && (
