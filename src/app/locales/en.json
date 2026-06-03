@@ -117,6 +117,7 @@
       "passwordLength": "New password must be at least 6 characters long",
       "passwordSuccess": "Password successfully updated!",
       "wrongPasswordOrPermission": "Current password is wrong or you don't have permission",
+      "oldPasswordIncorrect": "The current password is incorrect",
       "passwordUpdateFailed": "Password could not be updated"
     },
     "roles": {

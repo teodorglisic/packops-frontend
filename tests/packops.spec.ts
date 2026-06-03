@@ -413,5 +413,72 @@ test.describe('PackOps E2E Test Suite', () => {
     await contextB.close();
   });
 
+  // UC 9: Passwort-Änderungsflow (Erfolgreich und Fehlgeschlagen)
+  test('UC 9: Passwort-Änderungsflow (Erfolgreich und Fehlgeschlagen)', async ({ page }) => {
+    const uniqueUsername = `pwuser-${Date.now()}`;
+    const uniqueEmail = `${uniqueUsername}@example.com`;
+
+    // 1. Als Admin anmelden
+    await page.goto('http://localhost:5173/');
+    await page.locator('#username').fill('admin');
+    await page.locator('#password').fill('admin123');
+    await page.getByRole('button', { name: 'Sign In' }).click();
+
+    // 2. Zur Benutzerverwaltung navigieren
+    await page.getByRole('button', { name: 'Benutzer' }).click();
+    await expect(page.getByRole('heading', { name: 'Benutzerverwaltung' })).toBeVisible();
+
+    // 3. Neuen Benutzer erstellen
+    await page.getByRole('button', { name: 'Neuer Benutzer' }).click();
+    await page.locator('input[placeholder="Max Müller"]').fill(uniqueUsername);
+    await page.locator('input[placeholder="max.mueller@example.com"]').fill(uniqueEmail);
+    await page.locator('input[placeholder="••••••••"]').fill('password123');
+    await page.locator('button[type="submit"]').filter({ hasText: 'Erstellen' }).click();
+
+    // 4. Als Admin abmelden
+    await page.getByRole('button', { name: 'Account' }).click();
+    await page.getByRole('button', { name: 'Abmelden' }).click();
+
+    // 5. Mit dem neuen Benutzer anmelden
+    await page.locator('#username').fill(uniqueUsername);
+    await page.locator('#password').fill('password123');
+    await page.getByRole('button', { name: 'Sign In' }).click();
+    await expect(page.getByRole('button', { name: 'Home' })).toBeVisible();
+
+    // 6. Zum Account-Tab wechseln
+    await page.getByRole('button', { name: 'Account' }).click();
+
+    // 7. Fehlgeschlagener Passwort-Wechsel: Falsches altes Passwort
+    await page.locator('input[type="password"]').nth(0).fill('wrongPassword123');
+    await page.locator('input[type="password"]').nth(1).fill('newPassword123');
+    await page.locator('input[type="password"]').nth(2).fill('newPassword123');
+    await page.getByRole('button', { name: 'Passwort speichern' }).click();
+
+    // Fehlermeldung erwarten
+    await expect(page.locator('text=Das aktuelle Passwort ist falsch')).toBeVisible();
+
+    // 8. Erfolgreicher Passwort-Wechsel: Korrektes altes Passwort
+    await page.locator('input[type="password"]').nth(0).fill('password123');
+    await page.locator('input[type="password"]').nth(1).fill('newPassword123');
+    await page.locator('input[type="password"]').nth(2).fill('newPassword123');
+    await page.getByRole('button', { name: 'Passwort speichern' }).click();
+
+    // Erfolgsmeldung erwarten
+    await expect(page.locator('text=Passwort erfolgreich aktualisiert!')).toBeVisible();
+
+    // 9. Abmelden
+    await page.getByRole('button', { name: 'Abmelden' }).click();
+
+    // 10. Anmeldung mit neuem Passwort testen
+    await page.locator('#username').fill(uniqueUsername);
+    await page.locator('#password').fill('newPassword123');
+    await page.getByRole('button', { name: 'Sign In' }).click();
+    await expect(page.getByRole('button', { name: 'Home' })).toBeVisible();
+
+    // Zum Abschluss abmelden
+    await page.getByRole('button', { name: 'Account' }).click();
+    await page.getByRole('button', { name: 'Abmelden' }).click();
+  });
+
 });
 

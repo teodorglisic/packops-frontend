@@ -10,7 +10,7 @@ import api from '../api';
 
 export function AccountPage({ userData }: { userData: any }) {
   const { t, i18n } = useTranslation();
-  
+
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -37,7 +37,7 @@ export function AccountPage({ userData }: { userData: any }) {
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!oldPassword || !newPassword || !confirmPassword) {
       setPasswordError(t('accountPage.messages.fillAllFields'));
       return;
@@ -71,7 +71,10 @@ export function AccountPage({ userData }: { userData: any }) {
         setTimeout(() => setPasswordSuccess(''), 4000);
       }
     } catch (error: any) {
-      if (error.response?.status === 403) {
+      const errorMsg = error.response?.data?.message || error.response?.data || "";
+      if (typeof errorMsg === 'string' && errorMsg.includes("Old password does not match")) {
+        setPasswordError(t('accountPage.messages.oldPasswordIncorrect'));
+      } else if (error.response?.status === 403) {
         setPasswordError(t('accountPage.messages.wrongPasswordOrPermission'));
       } else if (error.response?.data?.message) {
         setPasswordError(error.response.data.message); // Dynamische API-Fehler beibehalten
@@ -122,13 +125,13 @@ export function AccountPage({ userData }: { userData: any }) {
   return (
     <div className="min-h-[calc(100vh)] p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 overflow-y-auto">
       <div className="max-w-5xl mx-auto space-y-6">
-        
+
         {/* Header Profil Karte */}
         <div className="bg-white rounded-3xl shadow-xl p-8 border border-indigo-100 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
             {roleDetails.icon}
           </div>
-          
+
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
             <div className="flex items-center gap-6">
               <div className={`w-24 h-24 bg-gradient-to-br ${roleDetails.gradient} rounded-2xl flex items-center justify-center shadow-lg transform rotate-3`}>
@@ -136,7 +139,7 @@ export function AccountPage({ userData }: { userData: any }) {
                   {userData?.username?.substring(0, 2).toUpperCase() || 'US'}
                 </span>
               </div>
-              
+
               <div>
                 <div className="flex items-center gap-3 mb-1">
                   <h1 className="text-3xl font-bold text-slate-900">{userData?.username}</h1>
@@ -144,7 +147,7 @@ export function AccountPage({ userData }: { userData: any }) {
                     {roleDetails.label}
                   </span>
                 </div>
-                
+
                 <div className="flex items-center gap-4 text-slate-600 mt-2">
                   <div className="flex items-center gap-1.5">
                     <Mail className="w-4 h-4 text-indigo-400" />
@@ -166,7 +169,7 @@ export function AccountPage({ userData }: { userData: any }) {
 
         {/* Info Grid: Berechtigungen & Account Details nebeneinander */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
+
           {/* Berechtigungen Karte */}
           <div className="bg-white rounded-2xl shadow-lg p-6 border border-indigo-100 flex flex-col h-full">
             <div className="flex items-center gap-3 mb-5">
@@ -175,7 +178,7 @@ export function AccountPage({ userData }: { userData: any }) {
               </div>
               <h2 className="text-xl font-bold text-slate-900">{t('accountPage.permissionsTitle')}</h2>
             </div>
-            
+
             <div className="space-y-3 flex-1">
               {roleDetails.permissions.map((permission, index) => (
                 <div key={index} className="flex items-start gap-2.5 text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-100">
@@ -203,7 +206,7 @@ export function AccountPage({ userData }: { userData: any }) {
                   {new Date(userData?.createdAt).toLocaleDateString(currentLangCode, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                 </div>
               </div>
-              
+
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">{t('accountPage.lastLogin')}</label>
                 <div className="text-slate-800 font-medium flex items-center gap-2">
@@ -219,7 +222,7 @@ export function AccountPage({ userData }: { userData: any }) {
         {/* Zentrierter Passwort ändern Bereich */}
         <div className="max-w-xl mx-auto pt-6 pb-12">
           <div className="bg-white rounded-3xl shadow-xl p-8 border border-indigo-100 relative overflow-hidden">
-            
+
             <div className="flex flex-col items-center text-center mb-8">
               <div className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-md mb-4 transform rotate-3">
                 <KeyRound className="w-8 h-8 text-white transform -rotate-3" />

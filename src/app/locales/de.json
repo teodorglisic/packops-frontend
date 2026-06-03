@@ -117,6 +117,7 @@
       "passwordLength": "Neues Passwort muss mindestens 6 Zeichen lang sein",
       "passwordSuccess": "Passwort erfolgreich aktualisiert!",
       "wrongPasswordOrPermission": "Aktuelles Passwort ist falsch oder Sie haben keine Berechtigung",
+      "oldPasswordIncorrect": "Das aktuelle Passwort ist falsch",
       "passwordUpdateFailed": "Passwort konnte nicht aktualisiert werden"
     },
     "roles": {

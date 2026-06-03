@@ -117,6 +117,7 @@
       "passwordLength": "Le nouveau mot de passe doit comporter au moins 6 caractères",
       "passwordSuccess": "Mot de passe mis à jour avec succès !",
       "wrongPasswordOrPermission": "Le mot de passe actuel est incorrect ou vous n'avez pas la permission requise",
+      "oldPasswordIncorrect": "Le mot de passe actuel est incorrect",
       "passwordUpdateFailed": "Échec de la mise à jour du mot de passe"
     },
     "roles": {
